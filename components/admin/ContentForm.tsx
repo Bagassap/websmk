@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
 import { saveContent, uploadImage, type FormState } from '@/app/admin/actions';
+import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 
 export type ContentFormItem = {
@@ -21,9 +22,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 const STATUSES = [['publish', 'Tayang'], ['draft', 'Draf'], ['trash', 'Sampah']];
 
 async function upload(file: File) {
-  const fd = new FormData();
-  fd.append('file', file);
-  const r = await uploadImage(fd);
+  const r = await uploadImage(await compressImage(file));
   if ('error' in r) throw new Error(UPLOAD_ERRORS[r.error]);
   return r;
 }

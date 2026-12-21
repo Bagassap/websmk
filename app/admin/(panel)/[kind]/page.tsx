@@ -28,9 +28,9 @@ export default async function ContentListPage({ params, searchParams }: Props) {
   const values: unknown[] = [type];
   let where = 'type = $1';
   if (status) { values.push(status); where += ` AND status = $${values.length}`; } else where += " AND status <> 'trash'";
-  if (search) { values.push(`%${search.replace(/[\\%_]/g, '\\$&')}%`); where += ` AND title ILIKE $${values.length}`; }
-  const total = (await one<{ total: number }>(`SELECT count(*)::int AS total FROM contents WHERE ${where}`, values))?.total ?? 0;
-  const rows = await all<{ id: number; title: string; status: Status; published_at: Date; views: number }>(
+  if (search) { values.push(`%${search.replace(/[\\%_]/g, '\\$&')}%`); where += ` AND title LIKE $${values.length} ESCAPE '\\'`; }
+  const total = (await one<{ total: number }>(`SELECT count(*) AS total FROM contents WHERE ${where}`, values))?.total ?? 0;
+  const rows = await all<{ id: number; title: string; status: Status; published_at: string; views: number }>(
     `SELECT id, title, status, published_at, views FROM contents WHERE ${where} ORDER BY published_at DESC LIMIT ${SIZE} OFFSET ${(page - 1) * SIZE}`, values);
 
   return (

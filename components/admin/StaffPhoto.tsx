@@ -1,6 +1,7 @@
 'use client';
 
 import { uploadImage } from '@/app/admin/actions';
+import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
@@ -11,9 +12,10 @@ export default function StaffPhoto({ asLink }: { asLink?: boolean }) {
     const file = input.files?.[0];
     const form = input.form;
     if (!file || !form) return;
-    const fd = new FormData();
-    fd.append('file', file);
-    const r = await uploadImage(fd);
+    let r;
+    try {
+      r = await uploadImage(await compressImage(file));
+    } catch (err) { window.alert((err as Error).message); return; }
     if ('error' in r) { window.alert(UPLOAD_ERRORS[r.error]); return; }
     (form.elements.namedItem('photo') as HTMLInputElement).value = r.url;
     form.requestSubmit();

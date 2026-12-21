@@ -1,13 +1,13 @@
 import type { NextConfig } from 'next';
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
-const legacy = process.env.LEGACY_MEDIA_BASE ? new URL(process.env.LEGACY_MEDIA_BASE).origin : '';
 const dev = process.env.NODE_ENV !== 'production';
 
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${legacy ? ` ${legacy}` : ''}`,
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   `connect-src 'self'${dev ? ' ws:' : ''}`,
   'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com',
@@ -19,18 +19,17 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  outputFileTracingRoot: process.cwd(),
   turbopack: { root: process.cwd() },
-  images: {
-    localPatterns: [{ pathname: '/uploads/**' }],
-    qualities: [75],
-    formats: ['image/webp'],
-    minimumCacheTTL: 2592000,
-  },
+  // Foto sudah dikompres ke WebP saat diunggah, jadi tidak perlu layanan pengubah gambar.
+  images: { unoptimized: true },
   // Isi berita dan unggahan gambar dari panel admin bisa lebih dari 1 MB.
-  experimental: { serverActions: { bodySizeLimit: '20mb' } },
+  experimental: { serverActions: { bodySizeLimit: '10mb' } },
   async redirects() {
-    return [{ source: '/organisasi', destination: '/ekstrakurikuler', permanent: true }];
+    return [
+      { source: '/organisasi', destination: '/ekstrakurikuler', permanent: true },
+      // Alamat gambar WordPress lama.
+      { source: '/wp-content/uploads/:path*', destination: '/uploads/:path*', permanent: true },
+    ];
   },
   async headers() {
     const base = [
@@ -41,6 +40,7 @@ const config: NextConfig = {
     ];
     return [
       { source: '/:path*', headers: base },
+      { source: '/foto/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }] },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/admin', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }, { key: 'Cache-Control', value: 'no-store' }] },
     ];
@@ -48,3 +48,6 @@ const config: NextConfig = {
 };
 
 export default config;
+
+// Saat `npm run dev`, D1 dan R2 lokal (folder .wrangler) bisa dipakai lewat getCloudflareContext().
+if (dev) initOpenNextCloudflareForDev();

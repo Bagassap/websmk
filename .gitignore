@@ -9,3 +9,13 @@ ADMIN-AWAL.txt
 uploads.zip
 next-env.d.ts
 *.tsbuildinfo
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env.*
+!.env.example
+lib/foto.generated.ts
+public/foto/*
+!public/foto/PANDUAN.txt
+AGENTS.md

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smk-limpung",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [
+    // Wajib untuk OpenNext. Namanya harus sama dengan "name" di atas.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "smk-limpung" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "smk-limpung",
+      // Ganti dengan database_id dari: npx wrangler d1 create smk-limpung
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "db/migrations"
+    }
+  ],
+  "r2_buckets": [
+    // Foto dan file unggahan. Buat dengan: npx wrangler r2 bucket create smk-limpung-media
+    { "binding": "MEDIA", "bucket_name": "smk-limpung-media" }
+  ],
+  "vars": { "SITE_URL": "https://smklimpung.id" },
+  "observability": { "enabled": true }
+}

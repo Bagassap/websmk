@@ -17,5 +17,5 @@ export const textParam = (v: Param, max = 100) => String(first(v) || '').trim().
 /** Gambar pratinjau share (WhatsApp, Facebook): selalu JPEG 1200x630 dari route /og. */
 export const ogImage = (src?: string | null, alt = '') => {
   const m = String(src || '').split(/[?#]/)[0].match(/\/uploads\/(.+\.(?:jpe?g|png|webp|gif))$/i);
-  return { url: m ? `/og/${m[1]}` : '/og/default', width: 1200, height: 630, type: 'image/jpeg', alt };
+  return { url: m ? `/og/${m[1]}` : '/og-default.jpg', width: 1200, height: 630, type: 'image/jpeg', alt };
 };

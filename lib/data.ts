@@ -1,23 +1,23 @@
 import 'server-only';
-import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import { all, one } from './db';
 import { firstImage } from './format';
 import { FACILITIES, FACILITY_PHOTOS, PROGRAMS } from './school';
 
-export const CACHE_TAG = 'site';
-const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string) =>
-  unstable_cache(fn, [key], { tags: [CACHE_TAG], revalidate: 300 });
+// D1 cukup cepat untuk dibaca setiap permintaan, jadi perubahan dari admin langsung tampil.
+// cache() hanya mencegah query yang sama dijalankan dua kali dalam satu permintaan.
+const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, _key: string) => cache(fn);
 
 export type Site = Record<string, string>;
 export type MenuItem = { id: number; parent_id: number | null; title: string; url: string | null };
 export type MenuNode = MenuItem & { children: MenuItem[] };
-export type PostCard = { id: number; title: string; slug: string; excerpt: string; published_at: Date; image: string | null };
+export type PostCard = { id: number; title: string; slug: string; excerpt: string; published_at: string; image: string | null };
 export type Post = PostCard & {
-  content_html: string; seo_title: string; seo_description: string; views: number; image_alt: string | null; updated_at: Date;
+  content_html: string; seo_title: string; seo_description: string; views: number; image_alt: string | null; updated_at: string;
 };
 export type Page = {
   id: number; title: string; slug: string; excerpt: string; content_html: string; seo_title: string; seo_description: string;
-  redirect_url: string | null; updated_at: Date;
+  redirect_url: string | null; updated_at: string;
 };
 export type GalleryItem = { path: string; title: string; alt: string };
 export type Staff = { id: number; name: string; role: string; photo: string };
@@ -44,8 +44,8 @@ export const getMenu = cached(async (): Promise<MenuNode[]> => {
 export const getHome = cached(async () => {
   const [posts, pages, stats, teachers, gallery] = await Promise.all([
     all<PostCard>(`SELECT ${CARD} ${JOIN} WHERE c.type='post' AND c.status='publish' ORDER BY c.published_at DESC LIMIT 3`),
-    all<{ slug: string; content_html: string }>(`SELECT slug, content_html FROM contents WHERE type='page' AND slug = ANY($1)`, [[...PROGRAMS, ...FACILITIES].map((x) => x.slug).concat('fasilitas')]),
-    one<{ staff: number; posts: number }>(`SELECT (SELECT count(*) FROM staff)::int AS staff, (SELECT count(*) FROM contents WHERE type='post' AND status='publish')::int AS posts`),
+    all<{ slug: string; content_html: string }>(`SELECT slug, content_html FROM contents WHERE type='page' AND slug IN (SELECT value FROM json_each($1))`, [JSON.stringify([...PROGRAMS, ...FACILITIES].map((x) => x.slug).concat('fasilitas'))]),
+    one<{ staff: number; posts: number }>(`SELECT (SELECT count(*) FROM staff) AS staff, (SELECT count(*) FROM contents WHERE type='post' AND status='publish') AS posts`),
     all<Staff>('SELECT id, name, role, photo FROM staff ORDER BY position, id LIMIT 4'),
     all<GalleryItem>(`SELECT path, title, alt FROM media WHERE in_gallery AND mime LIKE 'image/%' ORDER BY created_at DESC, id DESC LIMIT 5`),
   ]);
@@ -66,14 +66,14 @@ export const getNews = cached(async (page: number, search: string, kategori: str
   const params: unknown[] = [];
   if (search) {
     params.push(`%${likeEscape(search)}%`);
-    where.push(`(c.title ILIKE $${params.length} OR c.excerpt ILIKE $${params.length})`);
+    where.push(`(c.title LIKE $${params.length} ESCAPE '\\' OR c.excerpt LIKE $${params.length} ESCAPE '\\')`);
   }
   if (kategori) {
     params.push(kategori);
     where.push(`EXISTS (SELECT 1 FROM content_terms ct JOIN terms t ON t.id = ct.term_id WHERE ct.content_id = c.id AND t.slug = $${params.length})`);
   }
   const clause = where.join(' AND ');
-  const total = await count(`SELECT count(*)::int AS total FROM contents c WHERE ${clause}`, params);
+  const total = await count(`SELECT count(*) AS total FROM contents c WHERE ${clause}`, params);
   const posts = await all<PostCard>(`SELECT ${CARD} ${JOIN} WHERE ${clause} ORDER BY c.published_at DESC LIMIT ${NEWS_SIZE} OFFSET ${(page - 1) * NEWS_SIZE}`, params);
   return { posts, total, pages: Math.max(1, Math.ceil(total / NEWS_SIZE)) };
 }, 'news');
@@ -102,7 +102,7 @@ export const getPostSlug = cached(async (slug: string) => {
 }, 'post-slug');
 
 export const getGallery = cached(async (page: number) => {
-  const total = await count(`SELECT count(*)::int AS total FROM media WHERE in_gallery AND mime LIKE 'image/%'`);
+  const total = await count(`SELECT count(*) AS total FROM media WHERE in_gallery AND mime LIKE 'image/%'`);
   const items = await all<GalleryItem>(`SELECT path, title, alt FROM media WHERE in_gallery AND mime LIKE 'image/%' ORDER BY created_at DESC, id DESC LIMIT ${GALLERY_SIZE} OFFSET ${(page - 1) * GALLERY_SIZE}`);
   return { items, pages: Math.max(1, Math.ceil(total / GALLERY_SIZE)) };
 }, 'gallery');
@@ -110,12 +110,12 @@ export const getGallery = cached(async (page: number) => {
 export const getStaff = cached(() => all<Staff>('SELECT id, name, role, photo FROM staff ORDER BY position, id'), 'staff');
 
 export const getSitemapRows = cached(
-  () => all<{ type: string; slug: string; updated_at: Date }>(`SELECT type, slug, updated_at FROM contents WHERE status='publish' AND redirect_url IS NULL ORDER BY published_at DESC`),
+  () => all<{ type: string; slug: string; updated_at: string }>(`SELECT type, slug, updated_at FROM contents WHERE status='publish' AND redirect_url IS NULL ORDER BY published_at DESC`),
   'sitemap',
 );
 
 export const getFeedRows = cached(
-  () => all<{ title: string; slug: string; excerpt: string; published_at: Date }>(`SELECT title, slug, excerpt, published_at FROM contents WHERE type='post' AND status='publish' ORDER BY published_at DESC LIMIT 20`),
+  () => all<{ title: string; slug: string; excerpt: string; published_at: string }>(`SELECT title, slug, excerpt, published_at FROM contents WHERE type='post' AND status='publish' ORDER BY published_at DESC LIMIT 20`),
   'feed',
 );
 

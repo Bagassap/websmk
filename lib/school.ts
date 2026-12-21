@@ -33,11 +33,11 @@ export const FACILITIES = [
 
 // Foto terbaru dari sekolah, menggantikan foto bawaan WordPress.
 export const FACILITY_PHOTOS: Record<string, string> = {
-  asrama: '/uploads/foto/fasilitas-alhasani.webp',
-  'laboratorium-akl': '/uploads/foto/fasilitas-akl.webp',
-  'business-center': '/uploads/foto/fasilitas-business-center.webp',
-  'laboratorium-to': '/uploads/foto/fasilitas-otomotif.webp',
-  'laboratorium-pplg': '/uploads/foto/fasilitas-pplg.webp',
+  asrama: '/foto/fasilitas-alhasani.webp',
+  'laboratorium-akl': '/foto/fasilitas-akl.webp',
+  'business-center': '/foto/fasilitas-business-center.webp',
+  'laboratorium-to': '/foto/fasilitas-otomotif.webp',
+  'laboratorium-pplg': '/foto/fasilitas-pplg.webp',
 };
 
 export const MISSIONS = [

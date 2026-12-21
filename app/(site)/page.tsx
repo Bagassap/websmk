@@ -77,7 +77,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section className="campus" aria-labelledby="kampus-judul">
         <div className="campus-photo" data-reveal="zoom">
-          <Image src="/uploads/foto/kampus.webp" alt={`Gedung ${site.site_name} dengan lapangan olahraga di depannya`} width={2400} height={1350} sizes="100vw" />
+          <Image src="/foto/kampus.webp" alt={`Gedung ${site.site_name} dengan lapangan olahraga di depannya`} width={2400} height={1350} sizes="100vw" />
         </div>
         <div className="wrap campus-text">
           <p className="kicker kicker-light" data-reveal="up"><span />Kampus Kami</p>

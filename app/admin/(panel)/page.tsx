@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: 'Dashboard' };
 // Tata letak mengikuti AdminHomeScreen aplikasi Lungo, warna mengikuti palet sekolah.
 
 type Stats = { posts: number; pages: number; media: number; staff: number; drafts: number; trash: number; gallery: number; views: number };
-type Recent = { id: number; title: string; status: Status; type: 'post' | 'page'; updated_at: Date };
-type Popular = { id: number; title: string; views: number; published_at: Date };
-type LogRow = { kind: 'content' | 'media'; title: string; status: Status | null; type: string | null; at: Date };
+type Recent = { id: number; title: string; status: Status; type: 'post' | 'page'; updated_at: string };
+type Popular = { id: number; title: string; views: number; published_at: string };
+type LogRow = { kind: 'content' | 'media'; title: string; status: Status | null; type: string | null; at: string };
 
 const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
 const day = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
@@ -23,27 +23,24 @@ function LiveBadge({ text, tone = 'green' }: { text: string; tone?: 'green' | 'a
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [stats, recent, months, popular, log] = await Promise.all([
+  const [stats, recent, published, popular, log] = await Promise.all([
     one<Stats>(`SELECT
-      (SELECT count(*) FROM contents WHERE type='post' AND status='publish')::int AS posts,
-      (SELECT count(*) FROM contents WHERE type='page' AND status='publish')::int AS pages,
-      (SELECT count(*) FROM media)::int AS media,
-      (SELECT count(*) FROM staff)::int AS staff,
-      (SELECT count(*) FROM contents WHERE status='draft')::int AS drafts,
-      (SELECT count(*) FROM contents WHERE status='trash')::int AS trash,
-      (SELECT count(*) FROM media WHERE in_gallery)::int AS gallery,
-      (SELECT COALESCE(sum(views), 0)::int FROM contents WHERE type='post' AND status='publish') AS views`),
+      (SELECT count(*) FROM contents WHERE type='post' AND status='publish') AS posts,
+      (SELECT count(*) FROM contents WHERE type='page' AND status='publish') AS pages,
+      (SELECT count(*) FROM media) AS media,
+      (SELECT count(*) FROM staff) AS staff,
+      (SELECT count(*) FROM contents WHERE status='draft') AS drafts,
+      (SELECT count(*) FROM contents WHERE status='trash') AS trash,
+      (SELECT count(*) FROM media WHERE in_gallery) AS gallery,
+      (SELECT COALESCE(sum(views), 0) FROM contents WHERE type='post' AND status='publish') AS views`),
     all<Recent>(`SELECT id, title, status, type, updated_at FROM contents ORDER BY updated_at DESC LIMIT 4`),
-    all<{ key: string; n: number }>(`SELECT to_char(m, 'YYYY-MM') AS key, count(c.id)::int AS n
-      FROM generate_series(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 months', date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'), interval '1 month') m
-      LEFT JOIN contents c ON c.type='post' AND c.status='publish' AND date_trunc('month', c.published_at AT TIME ZONE 'Asia/Jakarta') = m
-      GROUP BY m ORDER BY m`),
+    all<{ published_at: string }>(`SELECT published_at FROM contents WHERE type='post' AND status='publish' AND published_at >= $1`,
+      [new Date(Date.now() - 220 * 86400000)]),
     all<Popular>(`SELECT id, title, views, published_at FROM contents WHERE type='post' AND status='publish' ORDER BY views DESC, published_at DESC LIMIT 8`),
-    all<LogRow>(`SELECT * FROM (
-        (SELECT 'content' AS kind, title, status, type, updated_at AS at FROM contents ORDER BY updated_at DESC LIMIT 8)
-        UNION ALL
-        (SELECT 'media' AS kind, title, NULL, NULL, created_at AS at FROM media ORDER BY created_at DESC LIMIT 8)
-      ) x ORDER BY at DESC LIMIT 8`),
+    all<LogRow>(`SELECT * FROM (SELECT 'content' AS kind, title, status, type, updated_at AS at FROM contents ORDER BY updated_at DESC LIMIT 8)
+      UNION ALL
+      SELECT * FROM (SELECT 'media' AS kind, title, NULL AS status, NULL AS type, created_at AS at FROM media ORDER BY created_at DESC LIMIT 8)
+      ORDER BY at DESC LIMIT 8`),
   ]);
   const s = stats!;
 
@@ -53,6 +50,17 @@ export default async function DashboardPage() {
   const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' }).format(now);
   const name = user.name || 'Admin';
 
+  // Jumlah berita per bulan (WIB) selama 7 bulan terakhir.
+  const monthKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: 'Asia/Jakarta' }).format(d).slice(0, 7);
+  const [y, mo] = monthKey(now).split('-').map(Number);
+  const months = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.UTC(y, mo - 1 - (6 - i), 1));
+    return { key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`, n: 0 };
+  });
+  for (const p of published) {
+    const m = months.find((x) => x.key === monthKey(new Date(p.published_at)));
+    if (m) m.n += 1;
+  }
   const maxBar = Math.max(1, ...months.map((m) => m.n));
   const monthName = (k: string) => new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }).format(new Date(`${k}-01T00:00:00Z`));
   const thisMonth = months.at(-1)?.n ?? 0;

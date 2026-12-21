@@ -6,22 +6,18 @@ import { FLASH } from '@/lib/flash';
 
 /** Menampilkan pesan dari ?pesan=kode, lalu menghapusnya dari alamat agar tidak muncul lagi saat dimuat ulang. */
 export default function Flash() {
-  const params = useSearchParams();
   const pathname = usePathname();
-  const code = params.get('pesan') || '';
+  const code = useSearchParams().get('pesan') || '';
   const [shown, setShown] = useState<{ code: string; path: string } | null>(null);
 
+  // Hanya bergantung pada kode dan halaman, agar setShown tidak memicu effect ini lagi.
   useEffect(() => {
-    if (code) {
-      setShown({ code, path: pathname });
-      const rest = new URLSearchParams(params.toString());
-      rest.delete('pesan');
-      const qs = rest.toString();
-      window.history.replaceState(window.history.state, '', qs ? `${pathname}?${qs}` : pathname);
-    } else if (shown && shown.path !== pathname) {
-      setShown(null);
-    }
-  }, [code, params, pathname, shown]);
+    if (!code) return;
+    setShown({ code, path: pathname });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pesan');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, [code, pathname]);
 
   const msg = FLASH[code || (shown?.path === pathname ? shown.code : '')];
   if (!msg) return null;

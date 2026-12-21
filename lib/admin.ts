@@ -33,8 +33,8 @@ export const toWibInput = (d: Date | string) => new Date(new Date(d).getTime() +
 
 export type ContentRow = {
   id: number; title: string; slug: string; excerpt: string; content_html: string; status: Status;
-  featured_media_id: number | null; seo_title: string; seo_description: string; published_at: Date; updated_at: Date;
+  featured_media_id: number | null; seo_title: string; seo_description: string; published_at: string; updated_at: string;
   views: number; image: string | null;
 };
-export type MediaRow = { id: number; title: string; alt: string; path: string; mime: string; in_gallery: boolean; created_at: Date };
+export type MediaRow = { id: number; title: string; alt: string; path: string; mime: string; in_gallery: number; created_at: string };
 export type StaffRow = { id: number; name: string; role: string; photo: string; position: number };

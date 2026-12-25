@@ -13,8 +13,7 @@
     {
       "binding": "DB",
       "database_name": "smk-limpung",
-      // Ganti dengan database_id dari: npx wrangler d1 create smk-limpung
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "55516451-f9f6-4021-a380-1c81bad8abaf",
       "migrations_dir": "db/migrations"
     }
   ],

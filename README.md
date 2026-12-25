@@ -34,7 +34,7 @@ Butuh akun Cloudflare dan domain smklimpung.id yang sudah dikelola di Cloudflare
    npx wrangler d1 create smk-limpung
    npx wrangler r2 bucket create smk-limpung-media
    ```
-   Salin `database_id` yang muncul ke `wrangler.jsonc`, menggantikan `00000000-...`.
+   Salin `database_id` yang muncul ke `wrangler.jsonc` (sudah diisi untuk database sekolah).
 3. Pindahkan data dan foto dari PostgreSQL lama (hanya sekali, lihat bagian berikut).
 4. Pasang website:
    ```

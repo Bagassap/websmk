@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { ArrowRight, BookOpen, CircleCheck, Clock, GraduationCap, Lightbulb, MessageCircle, MoonStar, Phone, Flag, Target, Trophy, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, Clock, GraduationCap, Lightbulb, MessageCircle, MoonStar, Phone, Flag, Sparkles, Target, Trophy, Users } from 'lucide-react';
 import HeroSlider from '@/components/HeroSlider';
 import HeroStudents from '@/components/HeroStudents';
 import Icon from '@/components/Icon';
@@ -169,7 +169,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       )}
 
       <section className="register"><div className="wrap register-card" data-reveal="zoom">
-        <div className="register-photo"><PhotoSlot name="daftar" alt="Siswa baru" sizes="(max-width:980px) 100vw, 560px" /></div>
+        <div className="register-photo">
+          <span className="ra-ring" aria-hidden="true" />
+          <PhotoSlot name="daftar" alt="Siswi SMK Ma'arif NU 01 Limpung" sizes="(max-width:980px) 80vw, 480px" />
+          <span className="ra-badge ra-b1"><GraduationCap size={17} aria-hidden="true" />SPMB Dibuka</span>
+          <span className="ra-badge ra-b2"><Sparkles size={17} aria-hidden="true" />4 Program Keahlian</span>
+        </div>
         <div className="register-body">
           <p className="kicker kicker-light"><span />Pendaftaran SPMB</p>
           <h2>Siap Bergabung Bersama <em>Sekolah Keren?</em></h2>

@@ -17,7 +17,8 @@ export default function MediaUpload() {
     setBusy(true);
     setError('');
     try {
-      const fd = await compressImage(file);
+      // Sama seperti foto guru: cukup 800 px dan tanpa gambar share agar hemat penyimpanan.
+      const fd = await compressImage(file, undefined, { maxSide: 800, og: false });
       fd.set('title', (form.elements.namedItem('title') as HTMLInputElement).value);
       if ((form.elements.namedItem('in_gallery') as HTMLInputElement).checked) fd.set('in_gallery', 'on');
       await uploadMedia(fd);

@@ -58,7 +58,7 @@ export default async function ContentListPage({ params, searchParams }: Props) {
       {r.status === 'publish' && <a className="act view" href={publicUrl(r)} target="_blank" rel="noopener"><ExternalLink size={13} />Lihat</a>}
       {r.status !== 'trash' && (
         <form action={trashContent.bind(null, kind, r.id)}>
-          <ConfirmButton className="act del" message={`Pindahkan "${r.title}" ke Sampah?`}><Trash2 size={13} />Hapus</ConfirmButton>
+          <ConfirmButton className="act del" okText="Ya, pindahkan" message={`Pindahkan "${r.title}" ke Sampah?`}><Trash2 size={13} />Hapus</ConfirmButton>
         </form>
       )}
     </div>

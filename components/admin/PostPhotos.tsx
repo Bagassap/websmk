@@ -2,6 +2,7 @@
 
 import { useRef, useState, type DragEvent } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from 'lucide-react';
+import { showAlert } from './Dialog';
 
 export type Photo = { id: number; url: string };
 
@@ -24,7 +25,7 @@ export default function PostPhotos({ initial, upload, onMakeFeatured }: {
 
   const add = async (files: File[]) => {
     const list = files.filter((f) => f.type.startsWith('image/')).slice(0, Math.max(0, MAX - photos.length));
-    if (!list.length) { if (photos.length >= MAX) window.alert(`Maksimal ${MAX} foto per berita.`); return; }
+    if (!list.length) { if (photos.length >= MAX) showAlert(`Maksimal ${MAX} foto per berita.`); return; }
     setBusy({ done: 0, total: list.length });
     const failed: string[] = [];
     for (const [i, file] of list.entries()) {
@@ -36,7 +37,7 @@ export default function PostPhotos({ initial, upload, onMakeFeatured }: {
     }
     setBusy(null);
     if (input.current) input.current.value = '';
-    if (failed.length) window.alert(`Sebagian foto gagal diunggah:\n${failed.join('\n')}`);
+    if (failed.length) showAlert(`Sebagian foto gagal diunggah:\n${failed.join('\n')}`);
   };
 
   const move = (i: number, d: -1 | 1) => setPhotos((prev) => {

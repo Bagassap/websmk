@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { uploadImage } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
+import { showAlert } from './Dialog';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
@@ -17,8 +18,8 @@ export default function StaffPhoto({ asLink, className = 'linkish', children = '
     try {
       // Foto guru tampil kecil: cukup 800 px dan tanpa gambar share agar hemat penyimpanan.
       r = await uploadImage(await compressImage(file, undefined, { maxSide: 800, og: false }));
-    } catch (err) { window.alert((err as Error).message); return; }
-    if ('error' in r) { window.alert(UPLOAD_ERRORS[r.error]); return; }
+    } catch (err) { showAlert((err as Error).message); return; }
+    if ('error' in r) { showAlert(UPLOAD_ERRORS[r.error]); return; }
     (form.elements.namedItem('photo') as HTMLInputElement).value = r.url;
     form.requestSubmit();
   };

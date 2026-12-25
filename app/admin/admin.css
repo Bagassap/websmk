@@ -355,3 +355,29 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
   .media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Dialog konfirmasi & toast (pengganti dialog bawaan browser) ---------- */
+.dlg-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px;background:rgb(9 40 54 / .45);backdrop-filter:blur(3px);animation:dlg-fade .18s ease-out}
+.dlg{width:min(420px,100%);padding:28px 26px 22px;border-radius:20px;background:#fff;text-align:center;box-shadow:0 24px 60px rgb(9 40 54 / .28);animation:dlg-pop .22s cubic-bezier(.2,.9,.3,1.2)}
+.dlg-ico{display:inline-grid;place-items:center;width:62px;height:62px;margin-bottom:12px;border-radius:50%;background:var(--tint);color:var(--g)}
+.dlg-danger .dlg-ico,.dlg-error .dlg-ico{background:#fdecea;color:var(--red)}
+.dlg-info .dlg-ico{background:#e6f0f5;color:var(--blue)}
+.dlg h2{margin:0 0 6px;color:var(--ink);font-size:1.2rem}
+.dlg p{margin:0;color:var(--muted);line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.dlg-actions{display:flex;gap:10px;margin-top:22px}
+.dlg-btn{flex:1;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;transition:background .15s,translate .15s}
+.dlg-btn:hover{translate:0 -1px}
+.dlg-btn.primary{background:var(--g);color:#fff}.dlg-btn.primary:hover{background:var(--gd)}
+.dlg-btn.danger{background:var(--red);color:#fff}.dlg-btn.danger:hover{background:#a51f1f}
+.dlg-btn.ghost{border-color:var(--line);background:#fff;color:var(--ink)}.dlg-btn.ghost:hover{background:var(--soft)}
+.dlg-btn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.toasts{position:fixed;z-index:1100;top:50%;left:50%;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(440px,calc(100vw - 32px));translate:-50% -50%;pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px 16px 18px;border-radius:16px;background:var(--deep);color:#fff;font-weight:700;line-height:1.45;box-shadow:0 18px 44px rgb(9 40 54 / .3);pointer-events:auto;animation:dlg-pop .25s cubic-bezier(.2,.9,.3,1.2)}
+.toast>svg{flex:none;color:var(--lime)}
+.toast-error{background:#7f1d1d}.toast-error>svg{color:#fecaca}
+.toast span{flex:1}
+.toast button{display:grid;flex:none;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:rgb(255 255 255 / .1);color:#fff;cursor:pointer}
+.toast button:hover{background:rgb(255 255 255 / .2)}
+@keyframes dlg-fade{from{opacity:0}}
+@keyframes dlg-pop{from{opacity:0;scale:.92}}
+@media(prefers-reduced-motion:reduce){.dlg,.dlg-backdrop,.toast{animation:none}}

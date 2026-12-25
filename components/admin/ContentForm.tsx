@@ -5,6 +5,7 @@ import { saveContent, uploadImage, type FormState } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 import PostPhotos, { type Photo } from './PostPhotos';
+import { showAlert } from './Dialog';
 
 export type ContentFormItem = {
   id: number | null; title: string; slug: string; excerpt: string; content_html: string; status: string;
@@ -78,7 +79,7 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
     try {
       const { url } = await upload(file);
       exec('insertImage', url);
-    } catch (err) { window.alert((err as Error).message); }
+    } catch (err) { showAlert((err as Error).message); }
     if (inlineImage.current) inlineImage.current.value = '';
   };
 
@@ -87,7 +88,7 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
     if (!file) return;
     try {
       setFeatured(await upload(file));
-    } catch (err) { window.alert((err as Error).message); }
+    } catch (err) { showAlert((err as Error).message); }
   };
 
   // Dikirim manual agar isi formulir tidak dikosongkan React ketika ada pesan kesalahan.

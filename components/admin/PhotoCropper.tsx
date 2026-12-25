@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Minus, Plus, Wand2 } from 'lucide-react';
 
 /*
@@ -172,8 +173,9 @@ export default function PhotoCropper({ file, title = 'Atur Foto', ratios = STAFF
   };
 
   const zoomPct = img ? view.scale / minScale : 1;
-  return (
-    <div className="dlg-backdrop">
+  // Dirender di <body> dan di lapisan teratas, agar tidak tertutup dialog lain (mis. Edit guru).
+  return createPortal(
+    <div className="dlg-backdrop crop-backdrop">
       <div className="dlg crop-dlg" role="dialog" aria-modal="true" aria-labelledby="crop-title" style={{ width: `min(${Math.max(360, box.w + 44)}px, 100%)` }}>
         <h2 id="crop-title">{title}</h2>
         <p className="crop-hint">Geser foto untuk mengatur posisi, gunakan zoom untuk memperbesar.</p>
@@ -209,6 +211,7 @@ export default function PhotoCropper({ file, title = 'Atur Foto', ratios = STAFF
           <button type="button" className="dlg-btn primary" onClick={save} disabled={!img || busy}>{busy ? 'Mengunggah…' : 'Simpan Foto'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { Camera, Save, Search, Trash2, UserPlus, Users } from 'lucide-react';
+import { Search, Trash2, UserPlus, Users } from 'lucide-react';
 import { deleteStaff, saveStaff } from '@/app/admin/actions';
 import ConfirmButton from '@/components/admin/ConfirmButton';
+import StaffEdit from '@/components/admin/StaffEdit';
 import StaffPhoto from '@/components/admin/StaffPhoto';
 import type { StaffRow } from '@/lib/admin';
 import { requireUser } from '@/lib/auth';
@@ -14,7 +15,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const initials = (name: string) => name.replace(/[^A-Za-z\s]/g, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
-// Tabel gaya LMS PPLG. Nama, jabatan, dan urutan bisa langsung diubah di baris lalu tekan Simpan.
+// Tabel gaya LMS PPLG. Tombol Edit membuka formulir untuk mengubah nama, jabatan, nomor urut, dan foto.
 export default async function StaffPage({ searchParams }: Props) {
   await requireUser();
   const search = textParam((await searchParams).q);
@@ -25,13 +26,9 @@ export default async function StaffPage({ searchParams }: Props) {
   const avatar = (s: StaffRow) => (s.photo
     ? <img className="dt-avatar" src={s.photo} alt="" loading="lazy" />
     : <span className="dt-avatar initials">{initials(s.name)}</span>);
-  const actions = (s: StaffRow, f: string) => (
+  const actions = (s: StaffRow) => (
     <div className="dt-actions">
-      <form id={f} action={saveStaff}>
-        <input type="hidden" name="id" value={s.id} /><input type="hidden" name="photo" />
-        <StaffPhoto asLink className="act view"><Camera size={13} />Foto</StaffPhoto>
-      </form>
-      <button form={f} className="act edit"><Save size={13} />Simpan</button>
+      <StaffEdit staff={{ id: s.id, name: s.name, role: s.role, position: s.position, photo: s.photo }} />
       <form action={deleteStaff.bind(null, s.id)}>
         <ConfirmButton className="act del" message={`Hapus data ${s.name}?`}><Trash2 size={13} />Hapus</ConfirmButton>
       </form>
@@ -68,42 +65,33 @@ export default async function StaffPage({ searchParams }: Props) {
               <table>
                 <thead><tr><th>Nama</th><th>Jabatan / Mapel</th><th>Urutan</th><th>Aksi</th></tr></thead>
                 <tbody>
-                  {rows.map((s) => {
-                    const f = `s${s.id}`;
-                    return (
-                      <tr key={s.id}>
-                        <td><div className="dt-name">{avatar(s)}<input className="dt-input strong" form={f} name="name" defaultValue={s.name} required aria-label="Nama" /></div></td>
-                        <td><input className="dt-input" form={f} name="role" defaultValue={s.role} aria-label="Jabatan" /></td>
-                        <td><input className="dt-input num" form={f} name="position" type="number" defaultValue={s.position} aria-label="Urutan" /></td>
-                        <td>{actions(s, f)}</td>
-                      </tr>
-                    );
-                  })}
+                  {rows.map((s) => (
+                    <tr key={s.id}>
+                      <td><div className="dt-name">{avatar(s)}<strong>{s.name}</strong></div></td>
+                      <td className="dt-muted">{s.role || '—'}</td>
+                      <td><span className="dt-no">{s.position}</span></td>
+                      <td>{actions(s)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
             <ul className="dt-list">
-              {rows.map((s) => {
-                const f = `m${s.id}`;
-                return (
-                  <li key={s.id}>
-                    <div className="dt-name">
-                      {avatar(s)}
-                      <div className="dt-fields">
-                        <input className="dt-input strong" form={f} name="name" defaultValue={s.name} required aria-label="Nama" />
-                        <input className="dt-input" form={f} name="role" defaultValue={s.role} aria-label="Jabatan" placeholder="Jabatan / mapel" />
-                      </div>
-                      <label className="dt-order">No.<input className="dt-input num" form={f} name="position" type="number" defaultValue={s.position} aria-label="Urutan" /></label>
-                    </div>
-                    {actions(s, f)}
-                  </li>
-                );
-              })}
+              {rows.map((s) => (
+                <li key={s.id}>
+                  <div className="dt-name">
+                    {avatar(s)}
+                    <div className="dt-fields"><strong>{s.name}</strong><span className="dt-muted">{s.role || '—'}</span></div>
+                    <span className="dt-no" title="Nomor urut">No. {s.position}</span>
+                  </div>
+                  {actions(s)}
+                </li>
+              ))}
             </ul>
           </>
         )}
-        <div className="dt-foot"><span>{rows.length} orang{search ? ` cocok dengan “${search}”` : ''}</span><span className="dt-hint">Ubah langsung di baris, lalu tekan Simpan</span></div>
+        <div className="dt-foot"><span>{rows.length} orang{search ? ` cocok dengan “${search}”` : ''}</span><span className="dt-hint">Tekan Edit untuk mengubah data atau foto</span></div>
       </div>
     </>
   );

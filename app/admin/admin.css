@@ -408,3 +408,22 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
 .media-pick{display:flex;align-items:center;gap:10px;margin-top:8px}
 .media-pick img{flex:none;width:64px;height:48px;border-radius:8px;object-fit:cover;box-shadow:0 0 0 1px var(--line)}
 .media-pick .crop-again{margin-top:0}
+
+/* ---------- Edit guru & staff ---------- */
+.dt-name strong{color:#1e293b;font-size:.88rem}
+.dt-no{display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 8px;border-radius:8px;background:#f1f5f9;color:#475569;font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dt-fields .dt-muted{white-space:normal}
+.staff-edit{position:relative;display:grid;gap:12px;width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto;text-align:left}
+.staff-edit h2{margin:0 0 2px;text-align:center}
+.staff-edit label{display:grid;gap:6px;color:var(--ink);font-size:.86rem;font-weight:700}
+.staff-edit input:not([type=hidden]):not([type=file]){width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:#f8faf6;font:inherit;font-weight:500}
+.staff-edit input:focus{border-color:var(--bright);background:#fff;outline:none}
+.se-note{color:var(--muted);font-size:.76rem;font-weight:500}
+.dlg-x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);cursor:pointer}
+.dlg-x:hover{background:var(--line)}
+.se-photo{display:grid;justify-items:center;gap:8px;margin-bottom:4px}
+.se-photo img,.se-initials{width:96px;height:104px;border-radius:16px;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line)}
+.se-initials{display:grid;place-items:center;background:linear-gradient(140deg,var(--g),var(--blue));color:#fff;font-size:1.6rem;font-weight:800}
+.se-change{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #c7e59a;border-radius:99px;background:var(--tint);color:var(--gd);font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
+.se-photo small{color:var(--muted);font-size:.76rem}
+.crop-backdrop{z-index:1050}

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { KINDS, SETTING_FIELDS, isStatus, kindOf } from '@/lib/admin';
 import { clearFailures, clientIp, createSession, destroySession, dropOtherSessions, isLimited, recordFailure, requireUser } from '@/lib/auth';
+import { hasGate } from '@/lib/gate';
 import { NOW, all, batch, isUniqueError, one, q } from '@/lib/db';
 import type { UploadError } from '@/lib/flash';
 import { cleanHtml, excerpt, slugify } from '@/lib/html';
@@ -19,6 +20,8 @@ const text = (fd: FormData, key: string) => String(fd.get(key) ?? '').trim();
 /* ---------- Login dan password ---------- */
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
+  // Login hanya bisa dari perangkat yang sudah membuka link rahasia admin.
+  if (!(await hasGate())) return { error: 'Username atau password salah.' };
   const ip = await clientIp();
   if (await isLimited(ip)) return { error: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' };
   const u = await one<{ id: number; password_hash: string; must_change_password: number }>(

@@ -57,7 +57,7 @@ export default async function ContentListPage({ params, searchParams }: Props) {
   );
   const actions = (r: Row) => (
     <div className="dt-actions">
-      <ContentQuickEdit kind={kind} label={label} categories={categories} item={{
+      <ContentQuickEdit kind={kind} label={label} isPost={type === 'post'} categories={categories} item={{
         id: r.id, title: r.title, status: r.status, publishedAt: toWibInput(r.published_at), excerpt: r.excerpt || '',
         featuredId: r.featured_media_id, image: r.thumb, categories: (r.cats || '').split(',').filter(Boolean).map(Number),
       }} />

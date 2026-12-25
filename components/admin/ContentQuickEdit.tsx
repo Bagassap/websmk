@@ -23,8 +23,8 @@ const STATUSES = [['publish', 'Tayang'], ['draft', 'Draf'], ['trash', 'Sampah']]
  * ringkasan, gambar utama, dan kategori. Isi berita dan foto kegiatan diubah lewat editor lengkap.
  * Gambar utama baru diatur tata letaknya dulu dan baru diunggah saat Simpan ditekan.
  */
-export default function ContentQuickEdit({ kind, label, item, categories }: {
-  kind: string; label: string; item: QuickItem; categories: { id: number; name: string }[];
+export default function ContentQuickEdit({ kind, label, isPost, item, categories }: {
+  kind: string; label: string; isPost: boolean; item: QuickItem; categories: { id: number; name: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -144,7 +144,7 @@ export default function ContentQuickEdit({ kind, label, item, categories }: {
 
             <label>Ringkasan<textarea name="excerpt" rows={3} defaultValue={item.excerpt} /></label>
 
-            <Link className="qe-full" href={`/admin/${kind}/${item.id}`}><SquarePen size={15} aria-hidden="true" />Edit isi &amp; foto kegiatan di editor lengkap</Link>
+            <Link className="qe-full" href={`/admin/${kind}/${item.id}`}><SquarePen size={15} aria-hidden="true" />{isPost ? 'Edit isi & foto kegiatan di editor lengkap' : 'Edit isi halaman di editor lengkap'}</Link>
 
             <div className="dlg-actions">
               <button type="button" className="dlg-btn ghost" onClick={close} disabled={busy}>Batal</button>

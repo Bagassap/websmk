@@ -825,7 +825,6 @@ main{overflow-x:clip}
 /* SPMB */
 .nav-spmb{display:none}
 @media(max-width:600px){.nav-spmb{display:block;padding:12px 0 2px}.nav .nav-spmb .btn{width:100%;justify-content:center;background:var(--lime);color:var(--green-deep);border:0;box-shadow:0 10px 22px rgb(192 235 60 / .35)}}
-.spmb-lead{max-width:640px;margin:14px 0 0;color:rgb(255 255 255 / .85);font-size:1.05rem;line-height:1.6}
 .spmb-steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:0;padding:0;list-style:none;counter-reset:none}
 .spmb-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:28px 26px 26px;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);transition:translate .35s var(--ease),box-shadow .35s}
 .spmb-step:hover{translate:0 -5px;box-shadow:var(--shadow-h)}
@@ -845,7 +844,15 @@ main{overflow-x:clip}
 .spmb-help ul{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none;color:var(--text)}
 .spmb-help li{display:flex;align-items:center;gap:7px}.spmb-help svg{color:var(--green)}
 @media(max-width:980px){.spmb-steps{grid-template-columns:minmax(0,1fr);gap:16px}}
-@media(max-width:600px){.spmb-step{padding:22px 20px}.spmb-help{padding:18px}.spmb-help .btn{width:100%;justify-content:center}}
+.spmb-admins{display:flex;flex-wrap:wrap;gap:12px}
+.spmb-admin{display:flex;align-items:center;gap:12px;min-width:220px;padding:12px 18px 12px 12px;border:1px solid rgb(37 211 102 / .35);border-radius:14px;background:#fff;color:var(--text);text-decoration:none;box-shadow:0 6px 18px rgb(15 42 53 / .07);transition:transform .2s,box-shadow .2s,border-color .2s}
+.spmb-admin:hover{transform:translateY(-2px);border-color:#25d366;box-shadow:0 10px 24px rgb(15 42 53 / .12)}
+.spmb-admin-ico{display:grid;flex:none;place-items:center;width:44px;height:44px;border-radius:50%;background:#25d366;color:#fff}
+.spmb-help .spmb-admin-ico svg{color:#fff}
+.spmb-admin small{display:block;color:var(--muted,#5b6b73);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.spmb-admin strong{display:block;font-size:1.05rem;line-height:1.25}
+.spmb-admin-no{display:block;color:var(--green);font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.spmb-step{padding:22px 20px}.spmb-help{padding:18px}.spmb-admins{width:100%}.spmb-admin{flex:1 1 100%;min-width:0}}
 
 /* Header: logo tidak boleh tergencet; di layar sedang jarak menu dirapatkan agar SPMB muat. */
 @media(min-width:1181px){.brand{flex:none}}

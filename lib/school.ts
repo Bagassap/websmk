@@ -63,6 +63,12 @@ export const PARTNERS = [
 
 // Alur SPMB: pengunjung membuka smklimpung.id/spmb dulu, lalu masuk ke web SPMB (SIMO) sesuai tahapnya.
 export const SPMB_HOST = 'https://simo.smklimpung.id';
+/** Admin SPMB yang bisa dihubungi lewat WhatsApp. */
+export const SPMB_ADMINS = [
+  { name: 'Munir', phone: '0823-2891-8255' },
+  { name: 'Wahyu', phone: '0851-7432-8495' },
+] as const;
+
 export const SPMB_STEPS = [
   { icon: 'ClipboardPen', title: 'Pendaftaran', text: 'Isi formulir pendaftaran calon peserta didik baru dan pilih program keahlian.', href: `${SPMB_HOST}/pendaftaran`, cta: 'Daftar Sekarang' },
   { icon: 'BrainCircuit', title: 'Tes Kemampuan Dasar (TKD)', text: 'Kerjakan tes kemampuan dasar secara online setelah pendaftaran diterima.', href: `${SPMB_HOST}/tkd`, cta: 'Mulai TKD' },

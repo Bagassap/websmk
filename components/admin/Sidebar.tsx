@@ -7,8 +7,9 @@ import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { MENU, dailyGreeting, isActive, itemActive } from './menu';
 
 /**
- * Sidebar putih berbentuk rail ikon yang melebar saat disorot (atau difokus dengan keyboard),
- * mengikuti alur sidebar LMS PPLG dengan warna sekolah.
+ * Sidebar putih mengikuti alur LMS PPLG dengan warna sekolah. Di desktop bisa dilebarkan atau
+ * diciutkan jadi rail ikon lewat tombol ☰; isi halaman ikut bergeser mengikuti lebarnya.
+ * Pilihan disimpan di browser. Di HP sidebar menjadi menu geser.
  */
 export default function Sidebar({ name }: { name: string }) {
   const path = usePathname();
@@ -16,16 +17,32 @@ export default function Sidebar({ name }: { name: string }) {
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(MENU.filter((m) => m.submenu && itemActive(m, path, search)).map((m) => m.key)),
   );
-  const toggle = (key: string) => setOpen((prev) => {
-    const next = new Set(prev);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  const [wide, setWide] = useState(true);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setWide(localStorage.getItem('admin-side') !== 'ciut');
+    setReady(true);
+  }, []);
+  const setWideSaved = (v: boolean) => { setWide(v); localStorage.setItem('admin-side', v ? 'lebar' : 'ciut'); };
+  const isPhone = () => window.matchMedia('(max-width:900px)').matches;
 
-  // Di HP sidebar menjadi menu geser yang dibuka tombol ☰ di topbar.
+  const toggle = (key: string) => {
+    // Rail yang diciutkan dilebarkan dulu agar submenu terlihat.
+    if (!wide && !isPhone()) { setWideSaved(true); setOpen((prev) => new Set(prev).add(key)); return; }
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
+
+  // Tombol ☰ di topbar: di desktop melebarkan/menciutkan sidebar, di HP membuka menu geser.
   const [drawer, setDrawer] = useState(false);
   useEffect(() => {
-    const onOpen = () => setDrawer(true);
+    const onOpen = () => {
+      if (isPhone()) setDrawer(true);
+      else setWide((w) => { localStorage.setItem('admin-side', w ? 'ciut' : 'lebar'); return !w; });
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
     window.addEventListener('admin:menu', onOpen);
     window.addEventListener('keydown', onKey);
@@ -40,7 +57,7 @@ export default function Sidebar({ name }: { name: string }) {
   return (
     <>
     {drawer && <div className="side-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />}
-    <aside className={`side${drawer ? ' open' : ''}`} id="admin-menu" aria-label="Menu admin">
+    <aside className={`side${drawer ? ' open' : ''}${wide ? ' wide' : ''}${ready ? ' ready' : ''}`} id="admin-menu" aria-label="Menu admin">
       <button type="button" className="side-close" onClick={() => setDrawer(false)} aria-label="Tutup menu"><X size={17} /></button>
       <div className="side-brand">
         <img className="brand-mark" src="/icon.png" alt="" width={36} height={36} />

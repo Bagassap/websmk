@@ -30,10 +30,13 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:#f
 .side{position:fixed;z-index:60;top:0;bottom:0;left:0;display:flex;flex-direction:column;width:var(--rail);padding:14px 14px 12px;overflow:hidden auto;border-right:1px solid var(--line);background:#fff;scrollbar-width:none;transition:width .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
 .side::-webkit-scrollbar{display:none}
 .side-text{white-space:nowrap;transition:opacity .2s}
-@media(min-width:901px) and (hover:hover){
-  .side:hover,.side:focus-within{width:var(--wide);box-shadow:12px 0 40px rgb(15 42 53 / .12)}
-  .side:not(:hover):not(:focus-within) .side-text{opacity:0;pointer-events:none}
-  .side:not(:hover):not(:focus-within) .nav-sub{display:none}
+/* Desktop: sidebar lebar atau rail ikon (tombol ☰); isi halaman ikut bergeser mengikuti lebarnya. */
+@media(min-width:901px){
+  .side.wide{width:var(--wide)}
+  .side:not(.wide) .side-text{opacity:0;pointer-events:none}
+  .side:not(.wide) .nav-sub{display:none}
+  .shell:has(.side.wide) .shell-body{margin-left:var(--wide)}
+  .side.ready,.side.ready~.shell-body,.shell:has(.side.ready) .shell-body{transition:margin-left .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 }
 .side-brand{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:14px;padding-left:6px}
 .brand-mark{flex:none;width:36px;height:36px;object-fit:contain}
@@ -73,7 +76,7 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:#f
 .top-search:hover{border-color:#c9dbb7;background:#fff}.top-search span{flex:1;text-align:left}
 .top-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#4d6572;cursor:pointer;transition:background .2s,color .2s}
 .top-icon:hover{background:var(--tint);color:var(--g)}
-.only-mobile,.top-icon.top-burger{display:none}
+.only-mobile{display:none}
 .top-profile{position:relative}
 .profile-btn{display:flex;align-items:center;gap:9px;height:44px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .profile-btn:hover{background:var(--soft)}.profile-btn svg{color:var(--muted);transition:rotate .2s}.profile-btn svg.up{rotate:180deg}

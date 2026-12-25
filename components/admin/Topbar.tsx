@@ -31,7 +31,7 @@ export default function Topbar({ name }: { name: string }) {
   return (
     <>
       <header className="topbar">
-        <button type="button" className="top-icon top-burger" onClick={() => window.dispatchEvent(new Event('admin:menu'))} aria-label="Buka menu" aria-controls="admin-menu"><Menu size={19} /></button>
+        <button type="button" className="top-icon top-burger" onClick={() => window.dispatchEvent(new Event('admin:menu'))} aria-label="Buka atau ciutkan menu" title="Buka/ciutkan menu" aria-controls="admin-menu"><Menu size={19} /></button>
         <Link href="/admin" className="top-brand">
           <img src="/icon.png" alt="" width={34} height={34} />
           <span><b>Admin</b><small>{path === '/admin' ? 'SMK Ma\'arif NU 01 Limpung' : title}</small></span>

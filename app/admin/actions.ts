@@ -248,6 +248,29 @@ export async function updateMedia(id: number, page: number, fd: FormData) {
   redirect(`/admin/media?halaman=${page}&pesan=media-simpan`);
 }
 
+/** Di mana saja sebuah media dipakai (berita/halaman, foto kegiatan, isi tulisan, foto guru). */
+async function mediaUsage(id: number, path: string) {
+  const url = `/uploads/${path}`;
+  const r = await one<{ featured: number; photos: number; html: number; staff: number }>(`SELECT
+      (SELECT count(*) FROM contents WHERE featured_media_id=$1) AS featured,
+      (SELECT count(*) FROM content_photos WHERE media_id=$1) AS photos,
+      (SELECT count(*) FROM contents WHERE instr(content_html, $2) > 0) AS html,
+      (SELECT count(*) FROM staff WHERE photo=$3) AS staff`, [id, path, url]);
+  return r ?? { featured: 0, photos: 0, html: 0, staff: 0 };
+}
+
+/** Hapus media dari pustaka dan R2. Ditolak bila foto masih dipakai, agar tidak ada gambar rusak di website. */
+export async function deleteMedia(id: number, page: number) {
+  await requireUser();
+  const m = await one<{ path: string }>('SELECT path FROM media WHERE id=$1', [id]);
+  if (!m) redirect(`/admin/media?halaman=${page}&pesan=media-hapus`);
+  const u = await mediaUsage(id, m.path);
+  if (u.featured + u.photos + u.html + u.staff > 0) redirect(`/admin/media?halaman=${page}&pesan=media-dipakai`);
+  await q('DELETE FROM media WHERE id=$1', [id]);
+  try { await (await bucket()).delete([uploadKey(m.path), ogKey(m.path)]); } catch (e) { console.error('Gagal menghapus file', m.path, e); }
+  redirect(`/admin/media?halaman=${page}&pesan=media-hapus`);
+}
+
 export async function toggleGallery(id: number, page: number) {
   await requireUser();
   await q('UPDATE media SET in_gallery = 1 - in_gallery WHERE id=$1', [id]);

@@ -1,5 +1,5 @@
 import {
-  FilePen, FileText, Image, KeyRound, LayoutDashboard, Newspaper, Settings, SquarePen, Users, type LucideIcon,
+  FilePen, FileText, Image, KeyRound, LayoutDashboard, Newspaper, Settings, SquarePen, Tags, Users, type LucideIcon,
 } from 'lucide-react';
 
 // Daftar menu panel admin, dipakai sidebar, navigasi HP, dan pencarian (Ctrl+K).
@@ -14,6 +14,7 @@ export const MENU: MenuItem[] = [
       { href: '/admin/berita', label: 'Semua Berita', icon: Newspaper, desc: 'Kelola berita sekolah' },
       { href: '/admin/berita/baru', label: 'Tulis Berita', icon: SquarePen, desc: 'Buat berita baru' },
       { href: '/admin/berita?status=draft', label: 'Draf', icon: FilePen, desc: 'Berita yang belum tayang' },
+      { href: '/admin/kategori', label: 'Kategori', icon: Tags, desc: 'Kelompokkan berita' },
     ],
   },
   { key: 'halaman', label: 'Halaman', icon: FileText, href: '/admin/halaman', desc: 'Profil, jurusan, fasilitas' },
@@ -45,6 +46,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/admin\/halaman\/baru$/, 'Tambah Halaman'],
   [/^\/admin\/halaman\/\d+$/, 'Edit Halaman'],
   [/^\/admin\/halaman/, 'Halaman'],
+  [/^\/admin\/kategori/, 'Kategori'],
   [/^\/admin\/media/, 'Media'],
   [/^\/admin\/guru/, 'Guru & Staff'],
   [/^\/admin\/pengaturan/, 'Pengaturan'],

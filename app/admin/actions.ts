@@ -277,6 +277,34 @@ export async function toggleGallery(id: number, page: number) {
   redirect(`/admin/media?halaman=${page}`);
 }
 
+/* ---------- Kategori berita ---------- */
+
+/** Tambah atau ubah kategori. Slug dipakai di alamat website: /berita?kategori=<slug>. */
+export async function saveCategory(fd: FormData) {
+  await requireUser();
+  const id = Number(fd.get('id')) || 0;
+  const name = text(fd, 'name').slice(0, 100);
+  if (!name) redirect('/admin/kategori?pesan=kategori-nama');
+  const slug = slugify(text(fd, 'slug') || name).slice(0, 100);
+  const taken = await one('SELECT id FROM terms WHERE taxonomy=$1 AND slug=$2 AND id<>$3', ['category', slug, id]);
+  if (taken) redirect('/admin/kategori?pesan=kategori-duplikat');
+  if (id) await q(`UPDATE terms SET name=$1, slug=$2 WHERE id=$3 AND taxonomy='category'`, [name, slug, id]);
+  else await q(`INSERT INTO terms (taxonomy, slug, name) VALUES ('category', $1, $2)`, [slug, name]);
+  redirect(`/admin/kategori?pesan=${id ? 'kategori-simpan' : 'kategori-tambah'}`);
+}
+
+/** Hapus kategori. Beritanya tidak ikut terhapus, hanya label kategorinya yang dilepas. */
+export async function deleteCategory(id: number) {
+  await requireUser();
+  const n = await one<{ n: number }>(`SELECT count(*) AS n FROM terms WHERE taxonomy='category'`);
+  if ((n?.n ?? 0) <= 1) redirect('/admin/kategori?pesan=kategori-terakhir');
+  await batch([
+    ['DELETE FROM content_terms WHERE term_id=$1', [id]],
+    [`DELETE FROM terms WHERE id=$1 AND taxonomy='category'`, [id]],
+  ]);
+  redirect('/admin/kategori?pesan=kategori-hapus');
+}
+
 /* ---------- Guru dan staff ---------- */
 
 export async function saveStaff(fd: FormData) {

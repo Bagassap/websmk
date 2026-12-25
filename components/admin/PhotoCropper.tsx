@@ -21,6 +21,15 @@ export const POST_RATIOS: Ratio[] = [
   { label: 'Asli', value: null },
 ];
 
+/** Bingkai untuk foto Galeri. Bawaan 4:3, sama dengan kotak foto di halaman Galeri website. */
+export const MEDIA_RATIOS: Ratio[] = [
+  { label: 'Galeri 4:3', value: 3 / 4 },
+  { label: 'Lebar 16:9', value: 9 / 16 },
+  { label: 'Persegi', value: 1 },
+  { label: 'Tegak 3:4', value: 4 / 3 },
+  { label: 'Asli', value: null },
+];
+
 const MAX_ZOOM = 4;
 
 type View = { scale: number; x: number; y: number };

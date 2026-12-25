@@ -213,6 +213,41 @@ export async function uploadMedia(fd: FormData) {
   redirect(`/admin/media?pesan=${'error' in r ? r.error : 'unggah'}`);
 }
 
+/**
+ * Edit media: judul, teks alt, tampil di Galeri, dan (opsional) ganti file dengan hasil atur ulang tata letak.
+ * File pengganti diunggah dulu lewat uploadImage (replace_id). ID media tetap sama, jadi gambar utama dan
+ * foto kegiatan berita ikut berganti; alamat lama di isi halaman dan foto guru juga diperbarui. File lama dihapus dari R2.
+ */
+export async function updateMedia(id: number, page: number, fd: FormData) {
+  await requireUser();
+  const cur = await one<{ path: string }>('SELECT path FROM media WHERE id=$1', [id]);
+  if (!cur) throw new Error('Media tidak ditemukan.');
+  const title = text(fd, 'title').slice(0, 200);
+  const alt = (text(fd, 'alt') || title).slice(0, 300);
+  const stmts: [string, unknown[]][] = [['UPDATE media SET title=$1, alt=$2, in_gallery=$3 WHERE id=$4', [title, alt, fd.get('in_gallery') === 'on' ? 1 : 0, id]]];
+  const replaceId = Number(fd.get('replace_id')) || 0;
+  let oldPath = '';
+  if (replaceId && replaceId !== id) {
+    const nw = await one<{ path: string; mime: string }>('SELECT path, mime FROM media WHERE id=$1', [replaceId]);
+    if (nw) {
+      oldPath = cur.path;
+      const from = `/uploads/${cur.path}`;
+      const to = `/uploads/${nw.path}`;
+      stmts.push(
+        ['DELETE FROM media WHERE id=$1', [replaceId]], // baris sementara dihapus dulu karena kolom path harus unik
+        ['UPDATE media SET path=$1, mime=$2 WHERE id=$3', [nw.path, nw.mime, id]],
+        ['UPDATE contents SET content_html=replace(content_html, $1, $2) WHERE instr(content_html, $1) > 0', [from, to]],
+        ['UPDATE staff SET photo=$1 WHERE photo=$2', [to, from]],
+      );
+    }
+  }
+  await batch(stmts);
+  if (oldPath) {
+    try { await (await bucket()).delete([uploadKey(oldPath), ogKey(oldPath)]); } catch (e) { console.error('Gagal menghapus file lama', oldPath, e); }
+  }
+  redirect(`/admin/media?halaman=${page}&pesan=media-simpan`);
+}
+
 export async function toggleGallery(id: number, page: number) {
   await requireUser();
   await q('UPDATE media SET in_gallery = 1 - in_gallery WHERE id=$1', [id]);

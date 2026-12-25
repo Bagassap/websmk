@@ -5,17 +5,8 @@ import { Crop } from 'lucide-react';
 import { uploadMedia } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { showToast } from './Dialog';
-import type { Ratio } from './PhotoCropper';
+import { MEDIA_RATIOS } from './PhotoCropper';
 import { useCropper } from './useCropper';
-
-/** Bingkai untuk foto Galeri. Bawaan 4:3, sama dengan kotak foto di halaman Galeri website. */
-const MEDIA_RATIOS: Ratio[] = [
-  { label: 'Galeri 4:3', value: 3 / 4 },
-  { label: 'Lebar 16:9', value: 9 / 16 },
-  { label: 'Persegi', value: 1 },
-  { label: 'Tegak 3:4', value: 4 / 3 },
-  { label: 'Asli', value: null },
-];
 
 /**
  * Formulir unggah di halaman Media. Setelah memilih gambar, tata letaknya diatur dulu (geser/zoom/otomatis),

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { KINDS, SETTING_FIELDS, isStatus, kindOf } from '@/lib/admin';
 import { clearFailures, clientIp, createSession, destroySession, dropOtherSessions, isLimited, recordFailure, requireUser } from '@/lib/auth';
-import { NOW, batch, isUniqueError, one, q } from '@/lib/db';
+import { NOW, all, batch, isUniqueError, one, q } from '@/lib/db';
 import type { UploadError } from '@/lib/flash';
 import { cleanHtml, excerpt, slugify } from '@/lib/html';
 import { hashPassword, verifyPassword } from '@/lib/password';
@@ -81,6 +81,10 @@ export async function saveContent(kindParam: string, idParam: number | null, _: 
   const values = [title, slug, text(fd, 'excerpt') || excerpt(html), html, status, Number(fd.get('featured_media_id')) || null,
     text(fd, 'seo_title'), text(fd, 'seo_description'), wibDate(text(fd, 'published_at'))];
 
+  // Gambar lama (utama dan foto kegiatan) dicatat dulu, agar yang sudah tidak dipakai bisa dihapus setelah disimpan.
+  const before = id ? await all<{ path: string; id: number }>(`SELECT m.path, m.id FROM media m WHERE m.id = (SELECT featured_media_id FROM contents WHERE id=$1)
+    OR m.id IN (SELECT media_id FROM content_photos WHERE content_id=$1)`, [id]) : [];
+
   let savedId = id;
   if (id) {
     const r = await q(`UPDATE contents SET title=$1, slug=$2, excerpt=$3, content_html=$4, status=$5, featured_media_id=$6,
@@ -102,6 +106,11 @@ export async function saveContent(kindParam: string, idParam: number | null, _: 
         [`INSERT OR IGNORE INTO content_photos (content_id, media_id, position) SELECT $1, id, $3 FROM media WHERE id=$2`, [savedId, m, i]]),
     ]);
   }
+  // Foto yang diganti (misalnya hasil atur ulang tata letak) atau dilepas dari berita ikut dihapus dari R2,
+  // kecuali masih dipakai di tempat lain atau tampil di Galeri.
+  // Begitu juga unggahan di formulir ini yang tidak jadi dipakai (diganti atau dilepas sebelum disimpan).
+  const discarded = fd.getAll('discard').map(String).filter((u) => u.startsWith('/uploads/')).slice(0, 100);
+  for (const url of new Set([...before.map((m) => `/uploads/${m.path}`), ...discarded])) await removeUnusedImage(url);
   redirect(`/admin/${kind}/${savedId}?pesan=tersimpan`);
 }
 

@@ -16,7 +16,9 @@ export default function Flash() {
     if (msg) showToast(msg.text, msg.error ? 'error' : 'success');
     const url = new URL(window.location.href);
     url.searchParams.delete('pesan');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    // State null (bukan window.history.state) agar router Next.js ikut tahu ?pesan sudah hilang;
+    // tanpa itu, pesan yang sama tidak muncul lagi saat formulir disimpan berkali-kali.
+    window.history.replaceState(null, '', url.pathname + url.search);
   }, [code, pathname]);
 
   return null;

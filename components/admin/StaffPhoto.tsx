@@ -5,7 +5,7 @@ import { uploadImage } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 import { showAlert, showToast } from './Dialog';
-import PhotoCropper from './PhotoCropper';
+import PhotoCropper, { STAFF_RATIOS } from './PhotoCropper';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 
@@ -56,7 +56,7 @@ export default function StaffPhoto({ asLink, className = 'linkish', children = '
             </span>
           </label>
         )}
-      {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onDone={upload} />}
+      {file && <PhotoCropper file={file} title="Atur Foto Guru" ratios={STAFF_RATIOS} maxSide={800} onCancel={() => setFile(null)} onDone={upload} />}
     </>
   );
 }

@@ -5,22 +5,41 @@ import { Minus, Plus, Wand2 } from 'lucide-react';
 
 /*
  * Pengatur tata letak foto sebelum diunggah: geser foto di dalam bingkai, perbesar/perkecil,
- * atau tekan "Atur otomatis". Bingkai mengikuti kartu guru di website (lebar : tinggi = 1 : 1,08).
- * Hasil dipotong di browser lalu dikirim sebagai file baru.
+ * pilih rasio bingkai, atau tekan "Atur otomatis". Hasil dipotong di browser lalu dikirim sebagai file baru.
  */
 
-export const CROP_RATIO = 1.08; // tinggi / lebar, sama dengan .teacher-img di website
-const OUT_W = 740;
-const OUT_H = Math.round(OUT_W * CROP_RATIO);
+/** Rasio = tinggi / lebar. null = mengikuti bentuk asli foto. */
+export type Ratio = { label: string; value: number | null };
+
+export const STAFF_RATIOS: Ratio[] = [{ label: 'Kartu guru', value: 1.08 }]; // sama dengan .teacher-img di website
+export const POST_RATIOS: Ratio[] = [
+  { label: 'Kartu berita 16:10', value: 10 / 16 }, // sama dengan .card-img di website
+  { label: 'Lebar 16:9', value: 9 / 16 },
+  { label: '4:3', value: 3 / 4 },
+  { label: 'Persegi', value: 1 },
+  { label: 'Asli', value: null },
+];
+
 const MAX_ZOOM = 4;
 
 type View = { scale: number; x: number; y: number };
 
-export default function PhotoCropper({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (cropped: File) => Promise<boolean> }) {
+export default function PhotoCropper({ file, title = 'Atur Foto', ratios = STAFF_RATIOS, initialRatio = 0, maxSide = 800, onCancel, onDone }: {
+  file: File;
+  title?: string;
+  ratios?: Ratio[];
+  initialRatio?: number;
+  /** Sisi terpanjang hasil potongan (tidak diperbesar bila foto aslinya lebih kecil). */
+  maxSide?: number;
+  onCancel: () => void;
+  /** Mengunggah hasil. false = gagal, pengatur tetap terbuka agar bisa dicoba lagi. */
+  onDone: (cropped: File) => Promise<boolean>;
+}) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [url, setUrl] = useState('');
-  const [box, setBox] = useState({ w: 300, h: Math.round(300 * CROP_RATIO) });
+  const [ratioIdx, setRatioIdx] = useState(initialRatio);
+  const [screen, setScreen] = useState({ w: 1024, h: 768 });
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
   const [busy, setBusy] = useState(false);
   const drag = useRef<{ id: number; sx: number; sy: number; vx: number; vy: number } | null>(null);
@@ -37,17 +56,19 @@ export default function PhotoCropper({ file, onCancel, onDone }: { file: File; o
     return () => URL.revokeObjectURL(u);
   }, [file]);
 
-  // Ukuran bingkai mengikuti lebar layar (HP lebih kecil).
   useEffect(() => {
-    const fit = () => {
-      const w = Math.min(320, window.innerWidth - 80, Math.floor((window.innerHeight - 300) / CROP_RATIO));
-      const ww = Math.max(200, w);
-      setBox({ w: ww, h: Math.round(ww * CROP_RATIO) });
-    };
+    const fit = () => setScreen({ w: window.innerWidth, h: window.innerHeight });
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
+
+  // Ukuran bingkai mengikuti rasio dan lebar layar (HP lebih kecil).
+  const ratio = ratios[ratioIdx]?.value ?? (img ? img.naturalHeight / img.naturalWidth : 1);
+  const maxW = Math.max(200, Math.min(ratio < 1 ? 560 : 320, screen.w - 76));
+  const maxH = Math.max(180, Math.min(440, screen.h - (ratios.length > 1 ? 380 : 320)));
+  const bw = Math.round(Math.min(maxW, maxH / ratio));
+  const box = { w: bw, h: Math.round(bw * ratio) };
 
   const minScale = img ? Math.max(box.w / img.naturalWidth, box.h / img.naturalHeight) : 1;
 
@@ -58,19 +79,18 @@ export default function PhotoCropper({ file, onCancel, onDone }: { file: File; o
     const w = img.naturalWidth * scale;
     const h = img.naturalHeight * scale;
     return { scale, x: Math.min(0, Math.max(box.w - w, v.x)), y: Math.min(0, Math.max(box.h - h, v.y)) };
-  }, [img, minScale, box]);
+  }, [img, minScale, box.w, box.h]);
 
   /**
    * Posisi otomatis: foto memenuhi bingkai, di tengah secara horizontal.
-   * Foto tegak (potret) digeser ke bagian atas karena wajah biasanya ada di sepertiga atas.
+   * Bila foto lebih tinggi dari bingkai, digeser sedikit ke atas karena wajah biasanya ada di bagian atas.
    */
   const auto = useCallback(() => {
     if (!img) return;
-    const s = minScale;
-    const w = img.naturalWidth * s;
-    const h = img.naturalHeight * s;
-    setView(clamp({ scale: s, x: (box.w - w) / 2, y: -(h - box.h) * 0.12 }));
-  }, [img, minScale, box, clamp]);
+    const w = img.naturalWidth * minScale;
+    const h = img.naturalHeight * minScale;
+    setView(clamp({ scale: minScale, x: (box.w - w) / 2, y: -(h - box.h) * 0.12 }));
+  }, [img, minScale, box.w, box.h, clamp]);
 
   useEffect(() => { auto(); }, [auto]);
 
@@ -132,30 +152,38 @@ export default function PhotoCropper({ file, onCancel, onDone }: { file: File; o
   const save = async () => {
     if (!img) return;
     setBusy(true);
+    // Bagian foto asli yang terlihat di bingkai.
+    const sw = box.w / view.scale;
+    const sh = box.h / view.scale;
+    const k = Math.min(1, maxSide / Math.max(sw, sh));
     const c = document.createElement('canvas');
-    c.width = OUT_W;
-    c.height = OUT_H;
+    c.width = Math.max(1, Math.round(sw * k));
+    c.height = Math.max(1, Math.round(sh * k));
     const ctx = c.getContext('2d');
     if (!ctx) { setBusy(false); return; }
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, OUT_W, OUT_H);
+    ctx.fillRect(0, 0, c.width, c.height);
     ctx.imageSmoothingQuality = 'high';
-    const sx = -view.x / view.scale;
-    const sy = -view.y / view.scale;
-    ctx.drawImage(img, sx, sy, box.w / view.scale, box.h / view.scale, 0, 0, OUT_W, OUT_H);
+    ctx.drawImage(img, -view.x / view.scale, -view.y / view.scale, sw, sh, 0, 0, c.width, c.height);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.95));
     if (!blob) { setBusy(false); return; }
     const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-    // onDone mengunggah; bila gagal, pengatur tetap terbuka agar bisa dicoba lagi.
     if (!(await onDone(new File([blob], name, { type: 'image/jpeg' })))) setBusy(false);
   };
 
   const zoomPct = img ? view.scale / minScale : 1;
   return (
     <div className="dlg-backdrop">
-      <div className="dlg crop-dlg" role="dialog" aria-modal="true" aria-labelledby="crop-title">
-        <h2 id="crop-title">Atur Foto Guru</h2>
+      <div className="dlg crop-dlg" role="dialog" aria-modal="true" aria-labelledby="crop-title" style={{ width: `min(${Math.max(360, box.w + 44)}px, 100%)` }}>
+        <h2 id="crop-title">{title}</h2>
         <p className="crop-hint">Geser foto untuk mengatur posisi, gunakan zoom untuk memperbesar.</p>
+        {ratios.length > 1 && (
+          <div className="crop-ratios" role="radiogroup" aria-label="Bentuk bingkai">
+            {ratios.map((r, i) => (
+              <button key={r.label} type="button" role="radio" aria-checked={i === ratioIdx} className={i === ratioIdx ? 'on' : ''} onClick={() => setRatioIdx(i)} disabled={busy}>{r.label}</button>
+            ))}
+          </div>
+        )}
         <div
           ref={frameRef}
           className="crop-frame"
@@ -168,7 +196,7 @@ export default function PhotoCropper({ file, onCancel, onDone }: { file: File; o
             <img src={url} alt="" draggable={false} style={{ width: img.naturalWidth * view.scale, height: img.naturalHeight * view.scale, transform: `translate(${view.x}px, ${view.y}px)` }} />
           )}
           <span className="crop-grid" aria-hidden="true" />
-          <span className="crop-circle" aria-hidden="true" />
+          {ratios === STAFF_RATIOS && <span className="crop-circle" aria-hidden="true" />}
         </div>
         <div className="crop-zoom">
           <button type="button" aria-label="Perkecil" onClick={() => zoomTo(view.scale / 1.2)} disabled={!img || zoomPct <= 1.001}><Minus size={16} /></button>

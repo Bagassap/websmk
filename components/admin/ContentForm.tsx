@@ -1,11 +1,14 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Crop } from 'lucide-react';
 import { saveContent, uploadImage, type FormState } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 import PostPhotos, { type Photo } from './PostPhotos';
 import { showAlert, useErrorToast } from './Dialog';
+import { POST_RATIOS } from './PhotoCropper';
+import { fileFromUrl, useCropper } from './useCropper';
 
 export type ContentFormItem = {
   id: number | null; title: string; slug: string; excerpt: string; content_html: string; status: string;
@@ -38,6 +41,15 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
   const savedRange = useRef<Range | null>(null);
   const [showSource, setShowSource] = useState(false);
   const [featured, setFeatured] = useState({ id: item.featured_media_id, url: item.image ? `/uploads/${item.image}` : '' });
+  const [cropper, crop] = useCropper<Photo>();
+  const [featuredBusy, setFeaturedBusy] = useState(false);
+  // Unggahan yang diganti/dilepas. Server menghapusnya setelah berita disimpan, hanya bila tidak dipakai di mana pun.
+  const [discards, setDiscards] = useState<string[]>([]);
+  const discard = (url: string) => setDiscards((d) => (d.includes(url) ? d : [...d, url]));
+  const replaceFeatured = (p: Photo) => {
+    if (featured.url && featured.url !== p.url) discard(featured.url);
+    setFeatured(p);
+  };
 
   useEffect(() => {
     if (editor.current) editor.current.innerHTML = item.content_html;
@@ -76,19 +88,24 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
   const onInlineImage = async () => {
     const file = inlineImage.current?.files?.[0];
     if (!file) return;
-    try {
-      const { url } = await upload(file);
-      exec('insertImage', url);
-    } catch (err) { showAlert((err as Error).message); }
     if (inlineImage.current) inlineImage.current.value = '';
+    try {
+      const r = await crop(file, upload, { title: 'Atur Gambar', initialRatio: POST_RATIOS.length - 1, ratios: POST_RATIOS, maxSide: 1920 });
+      if (r) exec('insertImage', r.url);
+    } catch (err) { showAlert((err as Error).message); }
   };
 
   const onFeatured = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
+    setFeaturedBusy(true);
     try {
-      setFeatured(await upload(file));
+      // Bawaan bingkai 16:10, sama dengan kartu berita di website.
+      const r = await crop(file, upload, { title: 'Atur Gambar Utama', ratios: POST_RATIOS, initialRatio: 0, maxSide: 1920 });
+      if (r) replaceFeatured(r);
     } catch (err) { showAlert((err as Error).message); }
+    setFeaturedBusy(false);
   };
 
   // Dikirim manual agar isi formulir tidak dikosongkan React ketika ada pesan kesalahan.
@@ -129,7 +146,14 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
             <textarea ref={source} name="content_html" className="source" hidden={!showSource} aria-label="Kode HTML" defaultValue={item.content_html} />
             <input ref={inlineImage} type="file" accept={ACCEPT} hidden onChange={onInlineImage} />
           </div>
-          {isPost && <PostPhotos initial={photos} upload={upload} onMakeFeatured={(p) => setFeatured(p)} />}
+          {isPost && (
+            <PostPhotos
+              initial={photos} upload={upload} onMakeFeatured={replaceFeatured}
+              crop={(file) => crop(file, upload, { title: 'Atur Foto Kegiatan', ratios: POST_RATIOS, initialRatio: POST_RATIOS.length - 1, maxSide: 1920 })}
+              onReplaced={(old, p) => setFeatured((f) => (f.id === old.id ? p : f))}
+              onDiscard={discard}
+            />
+          )}
           <label>Ringkasan<textarea name="excerpt" rows={3} defaultValue={item.excerpt} /></label>
         </div>
         <div className="panel side-panel">
@@ -142,8 +166,19 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
           <div className="field">
             <span className="label">Gambar utama</span>
             <input type="hidden" name="featured_media_id" value={featured.id ?? ''} />
+            {discards.map((u) => <input key={u} type="hidden" name="discard" value={u} />)}
             {featured.url && <img className="preview" src={featured.url} alt="" />}
-            <input type="file" accept={ACCEPT} aria-label="Unggah gambar utama" onChange={(e) => onFeatured(e.currentTarget)} />
+            <input type="file" accept={ACCEPT} aria-label="Unggah gambar utama" onChange={(e) => onFeatured(e.currentTarget)} disabled={featuredBusy} />
+            {featured.url && (
+              <button type="button" className="linkish crop-again" disabled={featuredBusy} onClick={async () => {
+                setFeaturedBusy(true);
+                try {
+                  const r = await crop(await fileFromUrl(featured.url), upload, { title: 'Atur Gambar Utama', ratios: POST_RATIOS, initialRatio: 0, maxSide: 1920 });
+                  if (r) replaceFeatured(r);
+                } catch (err) { showAlert((err as Error).message); }
+                setFeaturedBusy(false);
+              }}><Crop size={14} aria-hidden="true" />Atur ulang tata letak</button>
+            )}
           </div>
           {isPost && (
             <fieldset><legend>Kategori</legend>
@@ -157,6 +192,7 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
           <button className="btn" disabled={pending}>{pending ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </form>
+      {cropper}
     </>
   );
 }

@@ -400,3 +400,8 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
 .dlg-btn:disabled{opacity:.6;cursor:default;translate:none}
 .staff-photo-row{display:flex;align-items:center;gap:10px}
 .staff-photo-row img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
+.crop-ratios{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.crop-ratios button{padding:6px 11px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.crop-ratios button:hover{background:var(--soft)}
+.crop-ratios button.on{border-color:var(--g);background:var(--g);color:#fff}
+.crop-again{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:.88rem}

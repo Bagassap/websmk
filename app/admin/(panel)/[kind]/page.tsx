@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, ExternalLink, Eye, FileText, Newspaper, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, ExternalLink, Eye, FileText, Newspaper, Plus, Search, Trash2 } from 'lucide-react';
 import { trashContent } from '@/app/admin/actions';
 import ConfirmButton from '@/components/admin/ConfirmButton';
+import ContentQuickEdit from '@/components/admin/ContentQuickEdit';
 import TableFoot from '@/components/admin/TableFoot';
-import { KINDS, STATUSES, STATUS_NAME, fmt, isStatus, kindOf, num, type Status } from '@/lib/admin';
+import { KINDS, STATUSES, STATUS_NAME, fmt, isStatus, kindOf, num, toWibInput, type Status } from '@/lib/admin';
 import { requireUser } from '@/lib/auth';
 import { all } from '@/lib/db';
 import { pageNumber, textParam } from '@/lib/format';
 
 type Props = { params: Promise<{ kind: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
-type Row = { id: number; title: string; slug: string; status: Status; published_at: string; views: number; thumb: string | null };
+type Row = { id: number; title: string; slug: string; status: Status; published_at: string; views: number; thumb: string | null; excerpt: string; featured_media_id: number | null; cats: string | null };
 const SIZE = 20;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,11 +34,13 @@ export default async function ContentListPage({ params, searchParams }: Props) {
   let base = 'c.type = $1';
   if (search) { values.push(`%${search.replace(/[\\%_]/g, '\\$&')}%`); base += ` AND c.title LIKE $${values.length} ESCAPE '\\'`; }
   const where = status ? `${base} AND c.status = '${status}'` : `${base} AND c.status <> 'trash'`;
-  const [counts, rows] = await Promise.all([
+  const [counts, rows, categories] = await Promise.all([
     all<{ status: Status; n: number }>(`SELECT c.status, count(*) AS n FROM contents c WHERE ${base} GROUP BY c.status`, values),
-    all<Row>(`SELECT c.id, c.title, c.slug, c.status, c.published_at, c.views, m.path AS thumb
+    all<Row>(`SELECT c.id, c.title, c.slug, c.status, c.published_at, c.views, m.path AS thumb, c.excerpt, c.featured_media_id,
+        (SELECT group_concat(ct.term_id) FROM content_terms ct JOIN terms t ON t.id = ct.term_id AND t.taxonomy = 'category' WHERE ct.content_id = c.id) AS cats
       FROM contents c LEFT JOIN media m ON m.id = c.featured_media_id
       WHERE ${where} ORDER BY c.published_at DESC LIMIT ${SIZE} OFFSET ${(page - 1) * SIZE}`, values),
+    type === 'post' ? all<{ id: number; name: string }>(`SELECT id, name FROM terms WHERE taxonomy='category' ORDER BY name`) : Promise.resolve([]),
   ]);
   const count = (s: Status) => counts.find((c) => c.status === s)?.n ?? 0;
   const all_ = count('publish') + count('draft');
@@ -54,7 +57,10 @@ export default async function ContentListPage({ params, searchParams }: Props) {
   );
   const actions = (r: Row) => (
     <div className="dt-actions">
-      <Link className="act edit" href={`/admin/${kind}/${r.id}`}><Pencil size={13} />Edit</Link>
+      <ContentQuickEdit kind={kind} label={label} categories={categories} item={{
+        id: r.id, title: r.title, status: r.status, publishedAt: toWibInput(r.published_at), excerpt: r.excerpt || '',
+        featuredId: r.featured_media_id, image: r.thumb, categories: (r.cats || '').split(',').filter(Boolean).map(Number),
+      }} />
       {r.status === 'publish' && <a className="act view" href={publicUrl(r)} target="_blank" rel="noopener"><ExternalLink size={13} />Lihat</a>}
       {r.status !== 'trash' && (
         <form action={trashContent.bind(null, kind, r.id)}>

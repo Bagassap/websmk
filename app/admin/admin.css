@@ -427,3 +427,21 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
 .se-change{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #c7e59a;border-radius:99px;background:var(--tint);color:var(--gd);font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
 .se-photo small{color:var(--muted);font-size:.76rem}
 .crop-backdrop{z-index:1050}
+
+/* ---------- Edit cepat berita/halaman ---------- */
+.quick-edit{width:min(560px,100%)}
+.quick-edit select,.quick-edit textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:#f8faf6;font:inherit;font-weight:500}
+.quick-edit textarea{resize:vertical}
+.qe-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qe-label{color:var(--ink);font-size:.86rem;font-weight:700}
+.qe-image{display:grid;gap:8px}
+.qe-image img,.qe-empty{width:100%;aspect-ratio:16/10;border-radius:14px;object-fit:cover;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.qe-empty{display:grid;place-content:center;justify-items:center;gap:6px;color:var(--muted);font-size:.85rem;font-weight:600}
+.qe-image-tools{display:flex;flex-wrap:wrap;gap:8px}
+.qe-image small{color:var(--muted);font-size:.76rem}
+.qe-cats{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:10px 14px 12px;border:1px solid var(--line);border-radius:12px}
+.qe-cats legend{padding:0 6px;color:var(--ink);font-size:.86rem;font-weight:700}
+.qe-cats .check{display:flex;align-items:center;gap:6px;font-weight:600}
+.qe-full{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1px dashed #c7e59a;border-radius:11px;color:var(--gd);font-size:.86rem;font-weight:800;text-decoration:none}
+.qe-full:hover{background:var(--tint)}
+@media(max-width:520px){.qe-row{grid-template-columns:1fr}}

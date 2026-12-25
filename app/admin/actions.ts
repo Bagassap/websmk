@@ -117,6 +117,40 @@ export async function saveContent(kindParam: string, idParam: number | null, _: 
   redirect(`/admin/${kind}/${savedId}?pesan=tersimpan`);
 }
 
+/**
+ * Simpan cepat dari tabel (tombol Edit): judul, status, tanggal, ringkasan, gambar utama, dan kategori.
+ * Isi berita dan foto kegiatan tidak disentuh (diubah lewat editor lengkap).
+ */
+export async function quickSaveContent(kindParam: string, id: number, fd: FormData) {
+  await requireUser();
+  const kind = kindOf(kindParam);
+  const { type } = KINDS[kind];
+  const back = text(fd, 'back');
+  const list = back.startsWith(`/admin/${kind}`) && !back.startsWith('//') ? back : `/admin/${kind}`;
+  const go = (pesan: string) => redirect(`${list}${list.includes('?') ? '&' : '?'}pesan=${pesan}`);
+  const title = text(fd, 'title').slice(0, 300);
+  if (!title) go('judul-kosong');
+  const cur = await one<{ featured_media_id: number | null; path: string | null }>(
+    'SELECT c.featured_media_id, m.path FROM contents c LEFT JOIN media m ON m.id = c.featured_media_id WHERE c.id=$1 AND c.type=$2', [id, type]);
+  if (!cur) throw new Error('Konten tidak ditemukan.');
+  const status = isStatus(fd.get('status')) ? fd.get('status') : 'draft';
+  const featured = Number(fd.get('featured_media_id')) || null;
+  const stmts: [string, unknown[]][] = [[
+    `UPDATE contents SET title=$1, status=$2, published_at=$3, excerpt=$4, featured_media_id=$5, updated_at=${NOW} WHERE id=$6 AND type=$7`,
+    [title, status, wibDate(text(fd, 'published_at')), text(fd, 'excerpt').slice(0, 1000), featured, id, type],
+  ]];
+  if (type === 'post' && fd.get('has_categories')) {
+    stmts.push([`DELETE FROM content_terms WHERE content_id=$1 AND term_id IN (SELECT id FROM terms WHERE taxonomy='category')`, [id]]);
+    for (const c of fd.getAll('categories')) {
+      stmts.push([`INSERT OR IGNORE INTO content_terms (content_id, term_id) SELECT $1, id FROM terms WHERE id=$2 AND taxonomy='category'`, [id, Number(c)]]);
+    }
+  }
+  await batch(stmts);
+  // Gambar utama lama dibuang dari R2 bila sudah tidak dipakai di mana pun.
+  if (cur.path && cur.featured_media_id !== featured) await removeUnusedImage(`/uploads/${cur.path}`);
+  go('tersimpan');
+}
+
 export async function trashContent(kindParam: string, id: number) {
   await requireUser();
   const kind = kindOf(kindParam);

@@ -1,6 +1,7 @@
 // Pesan singkat yang ditampilkan setelah aksi admin, dikirim lewat ?pesan=kode.
 export const FLASH: Record<string, { text: string; error?: boolean }> = {
   tersimpan: { text: 'Perubahan tersimpan.' },
+  'judul-kosong': { text: 'Judul wajib diisi.', error: true },
   sampah: { text: 'Dipindahkan ke Sampah. Data masih bisa dipulihkan.' },
   password: { text: 'Password berhasil diganti.' },
   unggah: { text: 'Gambar diunggah dan dikompres ke WebP.' },

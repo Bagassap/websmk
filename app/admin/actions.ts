@@ -183,6 +183,7 @@ export async function saveStaff(fd: FormData) {
   if (!name) redirect('/admin/guru?pesan=guru-nama');
   const id = Number(fd.get('id'));
   let pesan = 'guru-simpan';
+  const old = id && safePhoto ? (await one<{ photo: string }>('SELECT photo FROM staff WHERE id=$1', [id]))?.photo : null;
   try {
     if (id) await q(`UPDATE staff SET name=$1, role=$2, photo=COALESCE(NULLIF($3,''), photo), position=$4 WHERE id=$5`, [name, text(fd, 'role'), safePhoto, Number(fd.get('position')) || 0, id]);
     else await q('INSERT INTO staff (name, role, photo, position) VALUES ($1,$2,$3,(SELECT COALESCE(max(position),0)+1 FROM staff))', [name, text(fd, 'role'), safePhoto]);
@@ -190,13 +191,42 @@ export async function saveStaff(fd: FormData) {
     if (!isUniqueError(e)) throw e;
     pesan = 'guru-duplikat';
   }
+  if (old && old !== safePhoto && pesan === 'guru-simpan') await removeUnusedImage(old);
   redirect(`/admin/guru?pesan=${pesan}`);
 }
 
 export async function deleteStaff(id: number) {
   await requireUser();
+  const old = await one<{ photo: string }>('SELECT photo FROM staff WHERE id=$1', [id]);
   await q('DELETE FROM staff WHERE id=$1', [id]);
+  if (old?.photo) await removeUnusedImage(old.photo);
   redirect('/admin/guru?pesan=guru-hapus');
+}
+
+/**
+ * Menghapus gambar lama dari R2 dan pustaka media jika tidak dipakai di tempat lain
+ * (guru lain, gambar utama/foto berita, isi halaman, atau galeri), agar penyimpanan tidak terus bertambah.
+ */
+async function removeUnusedImage(url: string) {
+  const m = /^\/uploads\/([^\s"'<>?#]+)$/.exec(url);
+  if (!m) return;
+  const path = decodeURI(m[1]);
+  const media = await one<{ id: number; in_gallery: number }>('SELECT id, in_gallery FROM media WHERE path=$1', [path]);
+  if (media?.in_gallery) return;
+  const used = await one<{ n: number }>(`SELECT
+      (SELECT count(*) FROM staff WHERE photo=$1)
+    + (SELECT count(*) FROM contents WHERE featured_media_id=$2)
+    + (SELECT count(*) FROM content_photos WHERE media_id=$2)
+    + (SELECT count(*) FROM contents WHERE instr(content_html, $3) > 0) AS n`, [url, media?.id ?? -1, path]);
+  if (used?.n) return;
+  try {
+    const r2 = await bucket();
+    await r2.delete([uploadKey(path), ogKey(path)]);
+    if (media) await q('DELETE FROM media WHERE id=$1', [media.id]);
+  } catch (e) {
+    // Gagal membersihkan tidak boleh menggagalkan penyimpanan data guru.
+    console.error('Gagal menghapus gambar lama', path, e);
+  }
 }
 
 /* ---------- Pengaturan ---------- */

@@ -15,7 +15,8 @@ export default function StaffPhoto({ asLink, className = 'linkish', children = '
     if (!file || !form) return;
     let r;
     try {
-      r = await uploadImage(await compressImage(file));
+      // Foto guru tampil kecil: cukup 800 px dan tanpa gambar share agar hemat penyimpanan.
+      r = await uploadImage(await compressImage(file, undefined, { maxSide: 800, og: false }));
     } catch (err) { window.alert((err as Error).message); return; }
     if ('error' in r) { window.alert(UPLOAD_ERRORS[r.error]); return; }
     (form.elements.namedItem('photo') as HTMLInputElement).value = r.url;

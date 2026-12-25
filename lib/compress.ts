@@ -30,15 +30,20 @@ async function decode(file: File): Promise<ImageBitmap> {
   }
 }
 
-/** Mengisi FormData dengan `file` (hasil kompresi), `og` (pratinjau share), dan `name` (nama asli). */
-export async function compressImage(file: File, fd = new FormData()): Promise<FormData> {
+type Options = { maxSide?: number; og?: boolean };
+
+/**
+ * Mengisi FormData dengan `file` (hasil kompresi), `og` (pratinjau share), dan `name` (nama asli).
+ * `maxSide` membatasi sisi terpanjang; `og: false` melewatkan gambar share (misalnya foto guru).
+ */
+export async function compressImage(file: File, fd = new FormData(), { maxSide = MAX_SIDE, og: withOg = true }: Options = {}): Promise<FormData> {
   const img = await decode(file);
   try {
     fd.set('name', file.name);
     if (file.type === 'image/gif') {
       fd.set('file', file, file.name);
     } else {
-      const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
       const [c, ctx] = canvasOf(Math.round(img.width * scale), Math.round(img.height * scale));
       ctx.imageSmoothingQuality = 'high';
       // Latar putih agar bagian transparan PNG tidak menjadi hitam jika jatuh ke JPEG.
@@ -51,6 +56,7 @@ export async function compressImage(file: File, fd = new FormData()): Promise<Fo
       fd.set('file', blob, `${file.name.replace(/\.[^.]+$/, '')}.${ext}`);
     }
 
+    if (!withOg) return fd;
     // Pratinjau share: dipotong di tengah agar pas 1200x630.
     const ratio = Math.max(OG_W / img.width, OG_H / img.height);
     const w = img.width * ratio;

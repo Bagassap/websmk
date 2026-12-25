@@ -381,3 +381,22 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
 @keyframes dlg-fade{from{opacity:0}}
 @keyframes dlg-pop{from{opacity:0;scale:.92}}
 @media(prefers-reduced-motion:reduce){.dlg,.dlg-backdrop,.toast{animation:none}}
+
+/* ---------- Pengatur foto guru ---------- */
+.crop-dlg{width:min(400px,100%);padding:22px 22px 20px}
+.crop-dlg h2{margin-bottom:4px}
+.crop-hint{margin:0 0 14px!important;font-size:.86rem}
+.crop-frame{position:relative;margin:0 auto;overflow:hidden;border-radius:16px;background:#e9efe4;cursor:grab;touch-action:none;user-select:none;box-shadow:inset 0 0 0 1px var(--line)}
+.crop-frame:active{cursor:grabbing}
+.crop-frame img{position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.crop-grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent calc(33.33% - .5px),rgb(255 255 255 / .55) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.66% - .5px),rgb(255 255 255 / .55) calc(66.66% - .5px) calc(66.66% + .5px),transparent calc(66.66% + .5px)),linear-gradient(to bottom,transparent calc(33.33% - .5px),rgb(255 255 255 / .55) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.66% - .5px),rgb(255 255 255 / .55) calc(66.66% - .5px) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
+.crop-circle{position:absolute;top:50%;left:50%;width:92%;aspect-ratio:1;border:2px dashed rgb(255 255 255 / .85);border-radius:50%;translate:-50% -50%;pointer-events:none;box-shadow:0 0 0 1px rgb(0 0 0 / .12)}
+.crop-zoom{display:flex;align-items:center;gap:10px;margin:16px 4px 0}
+.crop-zoom input{flex:1;accent-color:var(--g)}
+.crop-zoom button{display:grid;flex:none;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.crop-zoom button:disabled{opacity:.4;cursor:default}
+.crop-auto{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 14px;border:1px solid #c7e59a;border-radius:99px;background:var(--tint);color:var(--gd);font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}
+.crop-auto:hover{background:#dcefb8}
+.dlg-btn:disabled{opacity:.6;cursor:default;translate:none}
+.staff-photo-row{display:flex;align-items:center;gap:10px}
+.staff-photo-row img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}

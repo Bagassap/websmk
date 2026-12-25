@@ -1,28 +1,62 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { uploadImage } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
-import { showAlert } from './Dialog';
+import { showAlert, showToast } from './Dialog';
+import PhotoCropper from './PhotoCropper';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
+const ACCEPT = 'image/jpeg,image/png,image/webp';
 
-/** Pilih foto, unggah, isi kolom tersembunyi "photo", lalu kirim formulirnya. */
+/**
+ * Pilih foto guru, atur tata letaknya (geser/zoom/otomatis), unggah, lalu isi kolom tersembunyi "photo".
+ * Di tabel (asLink) formulir langsung dikirim; di formulir tambah, foto disiapkan dulu sampai tombol Tambah ditekan.
+ */
 export default function StaffPhoto({ asLink, className = 'linkish', children = 'Foto' }: { asLink?: boolean; className?: string; children?: ReactNode }) {
-  const onChange = async (input: HTMLInputElement) => {
-    const file = input.files?.[0];
-    const form = input.form;
-    if (!file || !form) return;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+
+  const pick = (input: HTMLInputElement) => {
+    const f = input.files?.[0];
+    input.value = ''; // agar file yang sama bisa dipilih lagi
+    if (!f) return;
+    if (!f.type.startsWith('image/')) { showAlert('Pilih file gambar (JPG, PNG, atau WebP).'); return; }
+    setFile(f);
+  };
+
+  const upload = async (cropped: File) => {
+    const form = inputRef.current?.form;
+    if (!form) return false;
     let r;
     try {
       // Foto guru tampil kecil: cukup 800 px dan tanpa gambar share agar hemat penyimpanan.
-      r = await uploadImage(await compressImage(file, undefined, { maxSide: 800, og: false }));
-    } catch (err) { showAlert((err as Error).message); return; }
-    if ('error' in r) { showAlert(UPLOAD_ERRORS[r.error]); return; }
+      r = await uploadImage(await compressImage(cropped, undefined, { maxSide: 800, og: false }));
+    } catch (err) { showAlert((err as Error).message); return false; }
+    if ('error' in r) { showAlert(UPLOAD_ERRORS[r.error]); return false; }
     (form.elements.namedItem('photo') as HTMLInputElement).value = r.url;
-    form.requestSubmit();
+    setFile(null);
+    if (asLink) form.requestSubmit();
+    else { setPreview(r.url); showToast('Foto siap. Lengkapi data lalu tekan Tambah.', 'info'); }
+    return true;
   };
-  const input = <input type="file" accept={ACCEPT} hidden={asLink} onChange={(e) => onChange(e.currentTarget)} />;
-  return asLink ? <label className={className}>{children}{input}</label> : <label>Foto{input}</label>;
+
+  const input = <input ref={inputRef} type="file" accept={ACCEPT} hidden={asLink} onChange={(e) => pick(e.currentTarget)} />;
+  return (
+    <>
+      {asLink
+        ? <label className={className}>{children}{input}</label>
+        : (
+          <label className="staff-photo-pick">Foto
+            <span className="staff-photo-row">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {preview && <img src={preview} alt="Foto terpilih" />}
+              {input}
+            </span>
+          </label>
+        )}
+      {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onDone={upload} />}
+    </>
+  );
 }

@@ -854,3 +854,22 @@ main{overflow-x:clip}
   .nav>ul>li>a::after,.sub-btn::after{left:7px;right:7px}
   .header-cta{padding-inline:16px}
 }
+
+/* HP: ukuran judul mengikuti lebar layar agar tidak terlalu besar (tetap terbaca di layar 320 px). */
+@media(max-width:600px){
+  h1{font-size:clamp(1.6rem,7.4vw,1.9rem)}
+  h2{font-size:clamp(1.38rem,6.1vw,1.65rem)}
+  h3{font-size:1.08rem}
+  .slide h1,.slide h2{font-size:clamp(1.7rem,7.6vw,2.05rem);line-height:1.15}
+  .page-hero h1{font-size:clamp(1.4rem,6.3vw,1.75rem);line-height:1.2}
+  .pd-section h2,.pd-video h2,.fc-why h2,.ab-head h2,.prose h2{font-size:clamp(1.22rem,5.3vw,1.42rem);line-height:1.25}
+  .prose h3{font-size:1.15rem}.prose h4{font-size:1.04rem}
+  .video-row h2{font-size:clamp(1.25rem,5.6vw,1.5rem)}
+  .campus-text h2{font-size:clamp(1.4rem,6.2vw,1.65rem)}
+  .ab-vm h2{font-size:1.25rem}
+  .side-card h2{font-size:1.1rem}
+  .card-body h3{font-size:1.04rem;line-height:1.32}
+  .pd-card h3{font-size:1.06rem}
+  .stats-grid strong{font-size:clamp(1.7rem,7.5vw,2.1rem)}
+  .big-404{font-size:clamp(4.2rem,22vw,5.5rem)}
+}

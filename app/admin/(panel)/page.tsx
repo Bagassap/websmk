@@ -1,25 +1,64 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import AdminIcon, { type IconName } from '@/components/admin/AdminIcon';
+import type { CSSProperties, ReactNode } from 'react';
+import {
+  Activity, ChevronRight, Eye, FilePen, FileText, Flame, History, Image, ImagePlus, Newspaper, SquarePen,
+  TrendingDown, TrendingUp, Users, type LucideIcon,
+} from 'lucide-react';
+import { AreaChart, RadialGauge } from '@/components/admin/Charts';
+import CountUp from '@/components/admin/CountUp';
 import { STATUS_NAME, fmt, num, type Status } from '@/lib/admin';
 import { requireUser } from '@/lib/auth';
 import { all, one } from '@/lib/db';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
-// Tata letak mengikuti AdminHomeScreen aplikasi Lungo, warna mengikuti palet sekolah.
+// Alur dashboard mengikuti LMS PPLG (sapaan, statistik, grafik, akses cepat, kartu bagian),
+// dengan warna sekolah.
 
 type Stats = { posts: number; pages: number; media: number; staff: number; drafts: number; trash: number; gallery: number; views: number };
 type Recent = { id: number; title: string; status: Status; type: 'post' | 'page'; updated_at: string };
 type Popular = { id: number; title: string; views: number; published_at: string };
 type LogRow = { kind: 'content' | 'media'; title: string; status: Status | null; type: string | null; at: string };
 
-const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
-const day = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+const TZ = 'Asia/Jakarta';
+const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const dayFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: TZ });
 
-function LiveBadge({ text, tone = 'green' }: { text: string; tone?: 'green' | 'amber' }) {
-  return <span className={`live-badge ${tone}`}><i />{text}</span>;
+function greeting(hour: number) {
+  if (hour < 5) return ['🌙', 'Selamat Malam'];
+  if (hour < 11) return ['☀️', 'Selamat Pagi'];
+  if (hour < 15) return ['🌤️', 'Selamat Siang'];
+  if (hour < 18) return ['🌅', 'Selamat Sore'];
+  return ['🌙', 'Selamat Malam'];
 }
+
+function StatCard({ icon: Icon, label, value, sub, delay }: { icon: LucideIcon; label: string; value: number; sub: string; delay: number }) {
+  return (
+    <div className="stat" style={{ '--d': `${delay}ms` } as CSSProperties}>
+      <span className="stat-ico"><Icon size={26} strokeWidth={1.8} /></span>
+      <div className="stat-body">
+        <strong><CountUp value={value} /></strong>
+        <p>{label}</p>
+        <small>{sub}</small>
+      </div>
+    </div>
+  );
+}
+
+function Card({ title, icon: Icon, action, children, className = '' }: { title: string; icon: LucideIcon; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`card ${className}`}>
+      <div className="card-head">
+        <span className="card-title"><span className="card-ico"><Icon size={14} /></span>{title}</span>
+        {action}
+      </div>
+      <div className="card-body">{children}</div>
+    </section>
+  );
+}
+
+const ViewAll = ({ href }: { href: string }) => <Link className="view-all" href={href}>Lihat Semua <ChevronRight size={13} /></Link>;
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -33,10 +72,10 @@ export default async function DashboardPage() {
       (SELECT count(*) FROM contents WHERE status='trash') AS trash,
       (SELECT count(*) FROM media WHERE in_gallery) AS gallery,
       (SELECT COALESCE(sum(views), 0) FROM contents WHERE type='post' AND status='publish') AS views`),
-    all<Recent>(`SELECT id, title, status, type, updated_at FROM contents ORDER BY updated_at DESC LIMIT 4`),
+    all<Recent>(`SELECT id, title, status, type, updated_at FROM contents ORDER BY updated_at DESC LIMIT 5`),
     all<{ published_at: string }>(`SELECT published_at FROM contents WHERE type='post' AND status='publish' AND published_at >= $1`,
       [new Date(Date.now() - 220 * 86400000)]),
-    all<Popular>(`SELECT id, title, views, published_at FROM contents WHERE type='post' AND status='publish' ORDER BY views DESC, published_at DESC LIMIT 8`),
+    all<Popular>(`SELECT id, title, views, published_at FROM contents WHERE type='post' AND status='publish' ORDER BY views DESC, published_at DESC LIMIT 5`),
     all<LogRow>(`SELECT * FROM (SELECT 'content' AS kind, title, status, type, updated_at AS at FROM contents ORDER BY updated_at DESC LIMIT 8)
       UNION ALL
       SELECT * FROM (SELECT 'media' AS kind, title, NULL AS status, NULL AS type, created_at AS at FROM media ORDER BY created_at DESC LIMIT 8)
@@ -45,168 +84,143 @@ export default async function DashboardPage() {
   const s = stats!;
 
   const now = new Date();
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }).format(now));
-  const greeting = hour < 12 ? 'Selamat Pagi' : hour < 17 ? 'Selamat Siang' : 'Selamat Malam';
-  const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' }).format(now);
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: TZ }).format(now));
+  const [emoji, hello] = greeting(hour);
+  const today = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: TZ }).format(now);
   const name = user.name || 'Admin';
 
-  // Jumlah berita per bulan (WIB) selama 7 bulan terakhir.
-  const monthKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: 'Asia/Jakarta' }).format(d).slice(0, 7);
+  // Berita per bulan (WIB) selama 7 bulan terakhir.
+  const monthKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: TZ }).format(d).slice(0, 7);
   const [y, mo] = monthKey(now).split('-').map(Number);
   const months = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.UTC(y, mo - 1 - (6 - i), 1));
-    return { key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`, n: 0 };
+    return { key: monthKey(d), label: new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }).format(d), value: 0 };
   });
   for (const p of published) {
     const m = months.find((x) => x.key === monthKey(new Date(p.published_at)));
-    if (m) m.n += 1;
+    if (m) m.value += 1;
   }
-  const maxBar = Math.max(1, ...months.map((m) => m.n));
-  const monthName = (k: string) => new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }).format(new Date(`${k}-01T00:00:00Z`));
-  const thisMonth = months.at(-1)?.n ?? 0;
-  const lastMonth = months.at(-2)?.n ?? 0;
+  const thisMonth = months.at(-1)!.value;
+  const lastMonth = months.at(-2)!.value;
   const growth = lastMonth ? ((thisMonth - lastMonth) / lastMonth) * 100 : thisMonth ? 100 : 0;
+  const schoolYear = mo >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
 
-  const banner: [string, IconName, number, string, boolean][] = [
-    ['/admin/berita?status=draft', 'edit', s.drafts, 'Draf', s.drafts > 0],
-    ['/admin/berita?status=trash', 'trash', s.trash, 'Sampah', false],
-    ['/admin/media', 'image', s.gallery, 'Galeri', false],
-    ['/admin/berita', 'eye', s.views, 'Dibaca', false],
-  ];
-  const cards: [string, IconName, number, string, string][] = [
-    ['/admin/berita', 'news', s.posts, 'Berita Tayang', 'Tap kelola berita'],
-    ['/admin/halaman', 'file', s.pages, 'Halaman', 'Profil, jurusan, fasilitas'],
-    ['/admin/media', 'image', s.media, 'File Media', `${num(s.gallery)} tampil di galeri`],
-    ['/admin/guru', 'users', s.staff, 'Guru dan Staff', 'Data tenaga pendidik'],
-  ];
-  const quick: [string, IconName, string, string, number][] = [
-    ['/admin/berita/baru', 'plus', 'Tulis Berita', 'green', 0],
-    ['/admin/berita?status=draft', 'edit', 'Draf Berita', 'orange', s.drafts],
-    ['/admin/media', 'upload', 'Unggah Foto', 'purple', 0],
-    ['/admin/pengaturan', 'settings', 'Pengaturan', 'dark', 0],
+  const quick: { href: string; label: string; value: string; icon: LucideIcon; tone: string }[] = [
+    { href: '/admin/berita/baru', label: 'Tulis Berita', value: `${num(s.drafts)} draf`, icon: SquarePen, tone: 'green' },
+    { href: '/admin/media', label: 'Unggah Foto', value: `${num(s.gallery)} galeri`, icon: ImagePlus, tone: 'blue' },
+    { href: '/admin/guru', label: 'Guru & Staff', value: `${num(s.staff)} orang`, icon: Users, tone: 'lime' },
+    { href: '/admin/halaman', label: 'Halaman', value: `${num(s.pages)} halaman`, icon: FileText, tone: 'deep' },
   ];
 
   return (
-    <>
-      <header className="dash-head">
-        <div className="dash-user">
-          <span className="dash-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-          <div><h1>{greeting}, {name}</h1><p>{today}</p></div>
-          <Link className="head-btn" href="/admin" prefetch={false} aria-label="Muat ulang"><AdminIcon n="refresh" /></Link>
+    <div className="dash">
+      <section className="hero-card">
+        <span className="hero-emoji" aria-hidden="true">{emoji}</span>
+        <div>
+          <h1>{hello}, <span>{name}!</span> <em className="role-badge">Admin</em></h1>
+          <p>{today}</p>
         </div>
-        <div className="dash-banner">
-          {banner.map(([href, icon, value, label, alert]) => (
-            <Link href={href} key={label} className={alert ? 'alert' : ''}><AdminIcon n={icon} /><b>{num(value)}</b><span>{label}</span></Link>
-          ))}
-        </div>
-      </header>
+      </section>
 
-      <div className="dash-grid">
-        <section className="dash-stats">
-          <div className="sec-title"><h2>Statistik Website</h2><span className="live"><i />Live</span></div>
-          <div className="tiles">
-            {cards.map(([href, icon, value, label, sub]) => (
-              <Link href={href} key={href}>
-                <span className="tile-top"><span className="tile-ico"><AdminIcon n={icon} /></span><span className="tile-go"><AdminIcon n="chevron" /></span></span>
-                <strong>{num(value)}</strong><span className="tile-label">{label}</span><small>{sub}</small>
-              </Link>
-            ))}
-          </div>
+      <div className="stats">
+        <StatCard icon={Newspaper} label="Berita Tayang" value={s.posts} sub="Tampil di website" delay={50} />
+        <StatCard icon={FileText} label="Halaman" value={s.pages} sub="Profil, jurusan, fasilitas" delay={100} />
+        <StatCard icon={Image} label="File Media" value={s.media} sub={`${num(s.gallery)} tampil di galeri`} delay={150} />
+        <StatCard icon={Users} label="Guru & Staff" value={s.staff} sub="Data tenaga pendidik" delay={200} />
+        <StatCard icon={Eye} label="Total Dibaca" value={s.views} sub="Dari semua berita" delay={250} />
+      </div>
+
+      <div className="grid-12">
+        <section className="card pad span-4">
+          <h2 className="card-h2">Statistik Konten</h2>
+          <RadialGauge
+            centerLabel="Berita tayang"
+            items={[
+              { label: 'Berita', value: s.posts, color: '#03AA12' },
+              { label: 'Halaman', value: s.pages, color: '#22546D' },
+              { label: 'Draf', value: s.drafts, color: '#F59E0B' },
+              { label: 'Sampah', value: s.trash, color: '#E5484D' },
+            ]}
+          />
         </section>
-
-        <section className="chart-card">
-          <div className="chart-head">
-            <div><h2>Berita 7 Bulan</h2><strong>{num(months.reduce((a, m) => a + m.n, 0))} berita</strong></div>
-            <span className={`growth ${growth < 0 ? 'down' : ''}`} title="Dibanding bulan lalu">
-              <AdminIcon n={growth < 0 ? 'trendDown' : 'trendUp'} />{growth >= 0 ? '+' : ''}{growth.toFixed(1)}%
+        <section className="card pad span-8 chart-box">
+          <div className="chart-top">
+            <div>
+              <h2 className="card-h2">Overview Berita</h2>
+              <p className="muted-sm">{num(months.reduce((a, m) => a + m.value, 0))} berita dalam 7 bulan terakhir</p>
+            </div>
+            <span className={`growth${growth < 0 ? ' down' : ''}`} title="Dibanding bulan lalu">
+              {growth < 0 ? <TrendingDown size={14} /> : <TrendingUp size={14} />}{growth >= 0 ? '+' : ''}{growth.toFixed(1)}%
             </span>
           </div>
-          <svg className="chart" viewBox="0 0 700 190" role="img" aria-label={`Jumlah berita per bulan: ${months.map((m) => `${monthName(m.key)} ${m.n}`).join(', ')}`}>
-            <defs>
-              <linearGradient id="bar-now" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#126A13" /><stop offset="1" stopColor="#03AA12" /></linearGradient>
-              <linearGradient id="bar-old" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#126A13" stopOpacity=".22" /><stop offset="1" stopColor="#126A13" stopOpacity=".42" /></linearGradient>
-            </defs>
-            {months.map((m, i) => {
-              const h = m.n ? Math.max(8, Math.round((m.n / maxBar) * 130)) : 3;
-              const x = 22 + i * 96;
-              const last = i === months.length - 1;
-              return (
-                <g key={m.key}>
-                  <title>{`${monthName(m.key)}: ${m.n} berita`}</title>
-                  <path d={`M${x} 152V${152 - h + 8}a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8V152z`} fill={`url(#${last ? 'bar-now' : 'bar-old'})`} />
-                  <text className="bar-num" x={x + 30} y={142 - h}>{m.n}</text>
-                  <text className={`bar-day ${last ? 'now' : ''}`} x={x + 30} y={178}>{monthName(m.key)}</text>
-                </g>
-              );
-            })}
-          </svg>
+          <AreaChart points={months.map((m) => ({ label: m.label, value: m.value }))} />
         </section>
       </div>
 
-      <section>
-        <div className="sec-title"><h2>Menu Cepat</h2></div>
-        <div className="quick">
-          {quick.map(([href, icon, label, color, badge]) => (
-            <Link className={`q-${color}`} href={href} key={label}>
-              <span><AdminIcon n={icon} /></span><b>{label}</b>
-              {badge > 0 && <em className="q-badge">{num(badge)} baru</em>}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <div className="quick">
+        {quick.map((q, i) => (
+          <Link key={q.href} href={q.href} className={`qcard ${q.tone}`} style={{ '--d': `${300 + i * 70}ms` } as CSSProperties}>
+            <div className="qcard-top">
+              <div><small>Akses Cepat</small><b>{q.label}</b></div>
+              <span className="qcard-ico"><q.icon size={17} /></span>
+            </div>
+            <strong>{q.value}</strong>
+            <div className="qcard-foot">
+              <div><small>Tahun Ajaran</small><span>{schoolYear}</span></div>
+              <div><small>Pengelola</small><span>Admin SMK</span></div>
+            </div>
+          </Link>
+        ))}
+      </div>
 
-      {popular.length > 0 && (
-        <section>
-          <div className="sec-title">
-            <h2>Berita Terpopuler <LiveBadge text={`${num(s.views)} DIBACA`} /></h2>
-            <Link className="pill-link" href="/admin/berita">Lihat Semua</Link>
-          </div>
-          <div className="pop-row">
-            {popular.map((p, i) => (
-              <Link className="pop-card" href={`/admin/berita/${p.id}`} key={p.id}>
-                <span className="pop-top"><span className="pop-rank">#{i + 1}</span><span className="pop-chip"><i />Tayang</span></span>
-                <b>{p.title}</b>
-                <small><AdminIcon n="eye" />{num(p.views)} kali <span>· {day.format(new Date(p.published_at))}</span></small>
-              </Link>
+      <div className="grid-12">
+        <Card title="Berita Terpopuler" icon={Flame} action={<ViewAll href="/admin/berita" />} className="span-7">
+          {popular.length ? (
+            <ol className="rank-list">
+              {popular.map((p, i) => (
+                <li key={p.id}>
+                  <Link href={`/admin/berita/${p.id}`}>
+                    <span className={`rank r${i + 1}`}>{i + 1}</span>
+                    <span className="rank-body"><b>{p.title}</b><small>{dayFmt.format(new Date(p.published_at))}</small></span>
+                    <span className="rank-views"><Eye size={13} />{num(p.views)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="empty">Belum ada berita.</p>}
+        </Card>
+        <Card title="Terakhir Diperbarui" icon={History} action={<ViewAll href="/admin/berita" />} className="span-5">
+          <ul className="row-list">
+            {recent.map((r) => (
+              <li key={r.id}>
+                <Link href={`/admin/${r.type === 'post' ? 'berita' : 'halaman'}/${r.id}`}>
+                  <span className={`row-ico ${r.status}`}>{r.status === 'draft' ? <FilePen size={15} /> : r.type === 'post' ? <Newspaper size={15} /> : <FileText size={15} />}</span>
+                  <span className="row-body"><b>{r.title}</b><small>{r.type === 'post' ? 'Berita' : 'Halaman'} · {fmt(r.updated_at)}</small></span>
+                  <span className={`tag ${r.status}`}>{STATUS_NAME[r.status] || r.status}</span>
+                </Link>
+              </li>
             ))}
-          </div>
-        </section>
-      )}
+          </ul>
+        </Card>
+      </div>
 
-      <section>
-        <div className="sec-title">
-          <h2>Terakhir Diperbarui <LiveBadge text={`${num(s.drafts)} DRAF`} tone="amber" /></h2>
-          <Link className="sec-link" href="/admin/berita">Lihat Semua</Link>
-        </div>
-        <div className="trips">
-          {recent.map((r) => (
-            <Link href={`/admin/${r.type === 'post' ? 'berita' : 'halaman'}/${r.id}`} key={r.id} className={`trip ${r.status}`}>
-              <span className="trip-ico"><AdminIcon n={r.type === 'post' ? 'news' : 'file'} /></span>
-              <span className="trip-body">
-                <b>{r.title}</b>
-                <small>{r.type === 'post' ? 'Berita' : 'Halaman'} · {fmt(r.updated_at)}</small>
-              </span>
-              <span className={`tag ${r.status}`}>{STATUS_NAME[r.status] || r.status}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="sec-title"><h2>Log Aktivitas <LiveBadge text={`${log.length} TERBARU`} tone="amber" /></h2></div>
-        <div className="log">
-          {log.map((e, i) => (
-            <p key={i}>
-              <time>{day.format(new Date(e.at))} {time.format(new Date(e.at))}</time>
-              <span>{e.kind === 'media'
-                ? <>Foto diunggah: {e.title || 'tanpa judul'}</>
-                : <>{e.type === 'post' ? 'Berita' : 'Halaman'} {STATUS_NAME[e.status || ''] === 'Tayang' ? 'diperbarui' : `disimpan (${STATUS_NAME[e.status || ''] || e.status})`}: {e.title}</>}
-              </span>
-            </p>
-          ))}
-          {!log.length && <p><span>Belum ada aktivitas.</span></p>}
-        </div>
-      </section>
-    </>
+      <Card title="Log Aktivitas" icon={Activity}>
+        {log.length ? (
+          <ul className="timeline">
+            {log.map((e, i) => (
+              <li key={i}>
+                <span className={`tl-dot ${e.kind}`} />
+                <span className="tl-text">
+                  {e.kind === 'media'
+                    ? <>Foto diunggah: <b>{e.title || 'tanpa judul'}</b></>
+                    : <>{e.type === 'post' ? 'Berita' : 'Halaman'} {e.status === 'publish' ? 'diperbarui' : `disimpan sebagai ${STATUS_NAME[e.status || ''] || e.status}`}: <b>{e.title}</b></>}
+                </span>
+                <time>{dayFmt.format(new Date(e.at))}, {timeFmt.format(new Date(e.at))}</time>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="empty">Belum ada aktivitas.</p>}
+      </Card>
+    </div>
   );
 }

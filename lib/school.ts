@@ -54,7 +54,9 @@ export const TESTIMONIALS = [
   { name: 'Septiana Tahani, S.Sos', role: 'Alumni & Influencer', text: 'Sekolah ini tidak hanya memberikan saya pengetahuan akademik, tetapi juga membantu saya mengembangkan karakter, percaya diri, dan kemampuan sosial yang sangat berguna dalam menghadapi dunia nyata.' },
 ];
 
+// Logo mitra industri disimpan di public/mitra (ikut repo, bukan di R2).
 export const PARTNERS = [
-  ['BNI', 'bni'], ['BRI', 'bri'], ['Honda', 'honda'], ['AHM', 'ahm'], ['Alfamart', 'alfamart'],
-  ['Ramayana', 'ramayana'], ['Dinustek', 'dinustek'], ['KITB', 'kitb'], ['LPK', 'lpk'],
-].map(([name, file]) => ({ name, src: `/uploads/2025/07/${file}.webp` }));
+  ['BNI', 'bni'], ['BRI', 'bri'], ['Google', 'google'], ['Honda', 'honda'], ['PT Astra Honda Motor', 'ahm'],
+  ['Alfamart', 'alfamart'], ['Ramayana', 'ramayana'], ['Dinustek', 'dinustek'], ['Grand Batang City', 'grand-batang-city'],
+  ['LPK Mitsu Gakuen', 'lpk-mitsu-gakuen'],
+].map(([name, file]) => ({ name, src: `/mitra/${file}.webp` }));

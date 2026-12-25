@@ -1,4 +1,5 @@
-import { images, inline, partnerName, plain, type Partner } from './program';
+import { images, inline, plain, type Partner } from './program';
+import { PARTNERS } from './school';
 
 export type ProfileData = NonNullable<ReturnType<typeof parseProfile>>;
 export type HistoryData = NonNullable<ReturnType<typeof parseHistory>>;
@@ -14,7 +15,8 @@ const between = (source: string, from: RegExp, to?: RegExp): string => {
 };
 const paragraphs = (html: unknown): string[] => [...String(html || '').matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => m[1]);
 const h4 = (html: unknown): string => (String(html || '').match(/<h4\b[^>]*>([\s\S]*?)<\/h4>/i) || [])[1] || '';
-const partnersIn = (html: unknown): Partner[] => [...new Set(images(html))].map((src) => ({ src, name: partnerName(src) }));
+// Logo mitra memakai daftar yang sama dengan beranda (public/mitra).
+const partnersIn = (html: unknown): Partner[] => (images(html).length ? PARTNERS : []);
 
 export function parseProfile(html: unknown) {
   const source = String(html || '');

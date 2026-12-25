@@ -75,13 +75,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </div></section>
 
-      <section className="campus" aria-labelledby="kampus-judul">
+      <section className="campus" aria-labelledby="sekolah-judul">
         <div className="campus-photo" data-reveal="zoom">
           <Image src="/foto/kampus.webp" alt={`Gedung ${site.site_name} dengan lapangan olahraga di depannya`} width={2400} height={1350} sizes="100vw" />
         </div>
         <div className="wrap campus-text">
-          <p className="kicker kicker-light" data-reveal="up"><span />Kampus Kami</p>
-          <h2 id="kampus-judul" data-reveal="up" style={{ '--d': '80ms' }}>Lingkungan Belajar yang <em>Luas dan Nyaman</em></h2>
+          <p className="kicker kicker-light" data-reveal="up"><span />Sekolah Kami</p>
+          <h2 id="sekolah-judul" data-reveal="up" style={{ '--d': '80ms' }}>Lingkungan Belajar yang <em>Luas dan Nyaman</em></h2>
           <div data-reveal="up" style={{ '--d': '160ms' }}><Link className="btn btn-lime" href="/fasilitas">Lihat Fasilitas <ArrowRight size={17} aria-hidden="true" /></Link></div>
         </div>
       </section>

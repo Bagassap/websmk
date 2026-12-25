@@ -1,6 +1,7 @@
 // Membaca isi halaman jurusan hasil impor WordPress menjadi data terstruktur.
 // Data asli di database tidak diubah, sehingga isi tetap bisa disunting dari admin.
 import { decode } from 'he';
+import { PARTNERS } from './school';
 
 export const inline = (html: unknown): string => String(html || '')
   .replace(/<(?!\/?(?:b|strong|em)\b)[^>]*>/gi, ' ')
@@ -10,10 +11,6 @@ export const inline = (html: unknown): string => String(html || '')
   .trim();
 export const plain = (html: unknown): string => decode(inline(html).replace(/<[^>]+>/g, '')).trim();
 export const images = (html: unknown): string[] => [...String(html || '').matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) => m[1]);
-export const partnerName = (src: string): string => {
-  const base = decodeURIComponent(src.split('/').pop() || '').replace(/-(?:\d+x\d+|scaled).*$|\.[a-z]+$/i, '');
-  return base.length <= 4 ? base.toUpperCase() : base[0].toUpperCase() + base.slice(1);
-};
 
 export type Partner = { src: string; name: string };
 export type ProgramData = NonNullable<ReturnType<typeof parseProgram>>;
@@ -37,7 +34,8 @@ export function parseProgram(html: unknown) {
   if (!intro || !concentrations.length) return null;
 
   const partnersAt = source.search(/Dipercaya oleh/i);
-  const partners = partnersAt >= 0 ? [...new Set(images(source.slice(partnersAt)))].map((src) => ({ src, name: partnerName(src) })) : [];
+  // Bagian "Dipercaya oleh" memakai daftar logo mitra yang sama dengan beranda.
+  const partners: Partner[] = partnersAt >= 0 ? PARTNERS : [];
   const heading = plain(firstH3[1]).replace(/\s*\?*$/, '?');
   const video = (block.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/))([\w-]{11})/i) || [])[1] || null;
   return { heading, intro, image: images(head)[0] || null, concentrations, video, partners };

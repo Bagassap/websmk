@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from 'react';
-import DialogHost from '@/components/admin/Dialog';
 import Flash from '@/components/admin/Flash';
 import Sidebar from '@/components/admin/Sidebar';
 import Topbar from '@/components/admin/Topbar';
@@ -22,7 +21,6 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           {children}
         </main>
       </div>
-      <DialogHost />
     </div>
   );
 }

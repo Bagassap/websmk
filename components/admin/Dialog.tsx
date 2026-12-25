@@ -42,6 +42,11 @@ export function showToast(message: string, tone: Tone = 'success') {
   else pendingToasts.push({ message, tone });
 }
 
+/** Menampilkan error hasil formulir (useActionState) sebagai toast setiap kali formulir dikirim ulang. */
+export function useErrorToast(state: { error?: string } | null | undefined) {
+  useEffect(() => { if (state?.error) showToast(state.error, 'error'); }, [state]);
+}
+
 const ICON = { success: CheckCircle2, error: XCircle, info: Info, danger: AlertTriangle };
 const TITLE: Record<Tone, string> = { success: 'Berhasil', error: 'Gagal', info: 'Informasi', danger: 'Konfirmasi' };
 

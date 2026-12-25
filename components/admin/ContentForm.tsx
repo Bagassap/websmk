@@ -5,7 +5,7 @@ import { saveContent, uploadImage, type FormState } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
 import PostPhotos, { type Photo } from './PostPhotos';
-import { showAlert } from './Dialog';
+import { showAlert, useErrorToast } from './Dialog';
 
 export type ContentFormItem = {
   id: number | null; title: string; slug: string; excerpt: string; content_html: string; status: string;
@@ -92,6 +92,8 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
   };
 
   // Dikirim manual agar isi formulir tidak dikosongkan React ketika ada pesan kesalahan.
+  useErrorToast(state);
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!showSource) sync();
@@ -101,7 +103,6 @@ export default function ContentForm({ kind, isPost, item, categories, selected, 
 
   return (
     <>
-      {state?.error && <p className="error" role="alert">{state.error}</p>}
       <form onSubmit={onSubmit} className="editor-form">
         <div className="panel">
           <label>Judul<input name="title" defaultValue={item.title} required maxLength={300} /></label>

@@ -38,6 +38,10 @@ export default async function ContentEditPage({ params }: Props) {
   }
   const isPost = type === 'post';
   const categories = isPost ? await all<{ id: number; name: string }>(`SELECT id, name FROM terms WHERE taxonomy='category' ORDER BY name`) : [];
+  const photos = isPost && id
+    ? (await all<{ id: number; path: string }>(`SELECT m.id, m.path FROM content_photos cp JOIN media m ON m.id = cp.media_id WHERE cp.content_id=$1 ORDER BY cp.position`, [id]))
+      .map((m) => ({ id: m.id, url: `/uploads/${m.path}` }))
+    : [];
   const selected = id ? (await all<{ term_id: number }>('SELECT term_id FROM content_terms WHERE content_id=$1', [id])).map((r) => r.term_id) : [];
   const title = id ? `Edit ${label}` : `Tambah ${label}`;
 
@@ -47,7 +51,7 @@ export default async function ContentEditPage({ params }: Props) {
         <h1>{title}</h1>
         {id && item.status === 'publish' && <a className="btn soft" target="_blank" rel="noopener" href={isPost ? `/berita/${item.slug}` : `/${item.slug}`}>Lihat</a>}
       </div>
-      <ContentForm key={updated} kind={kind} isPost={isPost} item={item} categories={categories} selected={selected} />
+      <ContentForm key={updated} kind={kind} isPost={isPost} item={item} categories={categories} selected={selected} photos={photos} />
     </>
   );
 }

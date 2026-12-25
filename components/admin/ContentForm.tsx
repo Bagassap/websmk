@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Form
 import { saveContent, uploadImage, type FormState } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
+import PostPhotos, { type Photo } from './PostPhotos';
 
 export type ContentFormItem = {
   id: number | null; title: string; slug: string; excerpt: string; content_html: string; status: string;
@@ -16,6 +17,7 @@ type Props = {
   item: ContentFormItem;
   categories: { id: number; name: string }[];
   selected: number[];
+  photos?: Photo[];
 };
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
@@ -27,7 +29,7 @@ async function upload(file: File) {
   return r;
 }
 
-export default function ContentForm({ kind, isPost, item, categories, selected }: Props) {
+export default function ContentForm({ kind, isPost, item, categories, selected, photos = [] }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(saveContent.bind(null, kind, item.id), null);
   const editor = useRef<HTMLDivElement>(null);
   const source = useRef<HTMLTextAreaElement>(null);
@@ -125,6 +127,7 @@ export default function ContentForm({ kind, isPost, item, categories, selected }
             <textarea ref={source} name="content_html" className="source" hidden={!showSource} aria-label="Kode HTML" defaultValue={item.content_html} />
             <input ref={inlineImage} type="file" accept={ACCEPT} hidden onChange={onInlineImage} />
           </div>
+          {isPost && <PostPhotos initial={photos} upload={upload} onMakeFeatured={(p) => setFeatured(p)} />}
           <label>Ringkasan<textarea name="excerpt" rows={3} defaultValue={item.excerpt} /></label>
         </div>
         <div className="panel side-panel">

@@ -60,3 +60,11 @@ export const PARTNERS = [
   ['Alfamart', 'alfamart'], ['Ramayana', 'ramayana'], ['Dinustek', 'dinustek'], ['Grand Batang City', 'grand-batang-city'],
   ['LPK Mitsu Gakuen', 'lpk-mitsu-gakuen'],
 ].map(([name, file]) => ({ name, src: `/mitra/${file}.webp` }));
+
+// Alur SPMB: pengunjung membuka smklimpung.id/spmb dulu, lalu masuk ke web SPMB (SIMO) sesuai tahapnya.
+export const SPMB_HOST = 'https://simo.smklimpung.id';
+export const SPMB_STEPS = [
+  { icon: 'ClipboardPen', title: 'Pendaftaran', text: 'Isi formulir pendaftaran calon peserta didik baru dan pilih program keahlian.', href: `${SPMB_HOST}/pendaftaran`, cta: 'Daftar Sekarang' },
+  { icon: 'BrainCircuit', title: 'Tes Kemampuan Dasar (TKD)', text: 'Kerjakan tes kemampuan dasar secara online setelah pendaftaran diterima.', href: `${SPMB_HOST}/tkd`, cta: 'Mulai TKD' },
+  { icon: 'IdCard', title: 'Biodata', text: 'Lengkapi biodata siswa, data orang tua, dan berkas pendukung.', href: `${SPMB_HOST}/biodata`, cta: 'Isi Biodata' },
+] as const;

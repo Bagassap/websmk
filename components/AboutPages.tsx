@@ -197,7 +197,7 @@ export function ContactPage({ data, site }: { data: ContactData; site: Site }) {
 
       <section className="pd-video ab-cta" data-reveal="up">
         <div><p className="kicker kicker-light"><span />Pendaftaran</p><h2>Sekolah Terbaik dan Terfavorit di Kabupaten Batang</h2></div>
-        <a className="btn btn-lime" href={site.spmb_url} target="_blank" rel="noopener noreferrer">Daftar Sekarang <ArrowRight size={17} aria-hidden="true" /></a>
+        <Link className="btn btn-lime" href="/spmb">Daftar Sekarang <ArrowRight size={17} aria-hidden="true" /></Link>
       </section>
     </article>
   );

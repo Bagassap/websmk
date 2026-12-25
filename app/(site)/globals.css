@@ -780,3 +780,69 @@ main{overflow-x:clip}
 .share .share-fb:hover{background:#0f66d8;color:#fff;border-color:#0f66d8}
 .share .share-more{width:44px;padding:0;justify-content:center}
 @media (max-width:560px){.share-label{width:100%}.share button{flex:1 1 auto;justify-content:center}.share .share-more{flex:0 0 44px}}
+
+/* HP: teks rata kiri-kanan membuat celah antar kata terlalu lebar di layar sempit, jadi dibuat rata kiri. */
+@media(max-width:600px){
+  .detail-layout .prose,.pd-intro,.pd-card p,.fc-note,.fc-why-text,.fc-body>span,.ab-vm p{text-align:left}
+  .prose [style*="justify"],.pd-intro [style*="justify"],.article [style*="justify"]{text-align:left!important}
+  .pd-partners img{padding:12px 14px}
+}
+
+/* Galeri foto kegiatan di halaman berita */
+.post-gallery{margin:34px 0 8px}
+.post-gallery h2{display:flex;align-items:center;gap:9px;margin:0 0 14px;color:var(--ink,#092836);font-size:1.25rem}
+.post-gallery h2 svg{color:var(--green)}.post-gallery h2 small{margin-left:auto;color:var(--muted,#55707c);font-size:.85rem;font-weight:700}
+.pg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(110px,14vw,170px);gap:10px}
+.pg-grid button{position:relative;padding:0;overflow:hidden;border:0;border-radius:var(--radius-s,14px);background:var(--tint-2,#e8f4d2);cursor:zoom-in}
+.pg-grid img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease,ease)}
+.pg-grid button:hover img{transform:scale(1.07)}
+.pg-grid button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.pg-1{grid-template-columns:1fr;grid-auto-rows:clamp(200px,40vw,420px)}
+.pg-2{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(150px,24vw,280px)}
+.pg-3 button:first-child,.pg-5 button:first-child{grid-column:span 2;grid-row:span 2}
+.pg-3{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-3 button:first-child{grid-column:span 2}
+.pg-4 button:first-child{grid-column:span 2;grid-row:span 2}.pg-4 button:nth-child(4){grid-column:span 2}
+.pg-more{position:absolute;inset:0;display:grid;place-items:center;background:rgb(9 40 54 / .6);color:#fff;font-size:1.6rem;font-weight:900}
+.lightbox{position:fixed;z-index:200;inset:0;display:flex;align-items:center;justify-content:center;padding:56px 64px;background:rgb(4 18 24 / .94);animation:lb-in .2s ease-out;touch-action:pan-y}
+@keyframes lb-in{from{opacity:0}}
+.lightbox figure{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%;margin:0}
+.lightbox img{max-width:100%;max-height:calc(100vh - 140px);border-radius:10px;object-fit:contain;animation:lb-in .25s ease-out}
+.lightbox figcaption{color:rgb(255 255 255 / .75);font-size:.9rem;font-weight:700}
+.lb-close,.lb-nav{position:absolute;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(255 255 255 / .12);color:#fff;cursor:pointer;transition:background .2s}
+.lb-close:hover,.lb-nav:hover{background:rgb(255 255 255 / .25)}
+.lb-close{top:14px;right:14px;width:44px;height:44px}
+.lb-nav{top:50%;width:48px;height:48px;margin-top:-24px}.lb-nav.prev{left:12px}.lb-nav.next{right:12px}
+@media(max-width:600px){
+  .pg-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(110px,36vw,170px);gap:8px}
+  .pg-3,.pg-4,.pg-5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pg-3 button:first-child,.pg-4 button:first-child,.pg-5 button:first-child{grid-column:1/-1;grid-row:span 1}
+  .pg-4 button:nth-child(4){grid-column:1/-1}
+  .lightbox{padding:56px 10px 70px}
+  .lb-nav{top:auto;bottom:14px;margin:0}.lb-nav.prev{left:calc(50% - 60px)}.lb-nav.next{right:calc(50% - 60px)}
+  .lightbox img{max-height:calc(100vh - 160px)}
+}
+
+/* SPMB */
+.nav-spmb{display:none}
+@media(max-width:600px){.nav-spmb{display:block;padding:12px 0 2px}.nav .nav-spmb .btn{width:100%;justify-content:center;background:var(--lime);color:var(--green-deep);border:0;box-shadow:0 10px 22px rgb(192 235 60 / .35)}}
+.spmb-lead{max-width:640px;margin:14px 0 0;color:rgb(255 255 255 / .85);font-size:1.05rem;line-height:1.6}
+.spmb-steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:0;padding:0;list-style:none;counter-reset:none}
+.spmb-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:28px 26px 26px;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);transition:translate .35s var(--ease),box-shadow .35s}
+.spmb-step:hover{translate:0 -5px;box-shadow:var(--shadow-h)}
+.spmb-step:first-child{background:linear-gradient(150deg,var(--green-deep),var(--green) 60%,var(--bright));color:#fff;border-color:transparent}
+.spmb-no{position:absolute;top:14px;right:20px;color:var(--tint-2);font-size:3.6rem;font-weight:900;line-height:1}
+.spmb-step:first-child .spmb-no{color:rgb(255 255 255 / .14)}
+.spmb-ico{display:grid;place-items:center;width:58px;height:58px;margin-bottom:18px;border-radius:17px;background:var(--tint-2);color:var(--green)}
+.spmb-step:first-child .spmb-ico{background:var(--lime);color:var(--green-deep)}
+.spmb-tahap{margin:0;color:var(--bright);font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.spmb-step:first-child .spmb-tahap{color:var(--lime)}
+.spmb-step h2{margin:4px 0 8px;font-size:1.3rem;line-height:1.25}
+.spmb-step>p:not(.spmb-tahap){flex:1;margin:0 0 20px;color:var(--text);line-height:1.6}
+.spmb-step:first-child>p:not(.spmb-tahap),.spmb-step:first-child h2{color:#fff}
+.spmb-step .btn{width:100%;justify-content:center}
+.spmb-help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding:22px 26px;border-radius:var(--radius);background:var(--tint)}
+.spmb-help h2{margin:0 0 6px;font-size:1.15rem}
+.spmb-help ul{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none;color:var(--text)}
+.spmb-help li{display:flex;align-items:center;gap:7px}.spmb-help svg{color:var(--green)}
+@media(max-width:980px){.spmb-steps{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:600px){.spmb-step{padding:22px 20px}.spmb-help{padding:18px}.spmb-help .btn{width:100%;justify-content:center}}

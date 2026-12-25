@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { uploadImage } from '@/app/admin/actions';
 import { compressImage } from '@/lib/compress';
 import { UPLOAD_ERRORS } from '@/lib/flash';
@@ -7,7 +8,7 @@ import { UPLOAD_ERRORS } from '@/lib/flash';
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
 /** Pilih foto, unggah, isi kolom tersembunyi "photo", lalu kirim formulirnya. */
-export default function StaffPhoto({ asLink }: { asLink?: boolean }) {
+export default function StaffPhoto({ asLink, className = 'linkish', children = 'Foto' }: { asLink?: boolean; className?: string; children?: ReactNode }) {
   const onChange = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     const form = input.form;
@@ -21,5 +22,5 @@ export default function StaffPhoto({ asLink }: { asLink?: boolean }) {
     form.requestSubmit();
   };
   const input = <input type="file" accept={ACCEPT} hidden={asLink} onChange={(e) => onChange(e.currentTarget)} />;
-  return asLink ? <label className="linkish">Foto{input}</label> : <label>Foto{input}</label>;
+  return asLink ? <label className={className}>{children}{input}</label> : <label>Foto{input}</label>;
 }

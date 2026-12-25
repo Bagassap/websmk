@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Calendar, Eye } from 'lucide-react';
 import NewsCard from '@/components/NewsCard';
 import PageHero from '@/components/PageHero';
+import PostGallery from '@/components/PostGallery';
 import SchoolImage from '@/components/SchoolImage';
 import Sidebar from '@/components/Sidebar';
 import ViewBeacon from '@/components/ViewBeacon';
@@ -36,7 +37,7 @@ export default async function PostPage({ params }: Props) {
   const { slug } = await params;
   const data = await getPost(slug);
   if (!data) notFound();
-  const { post, related } = data;
+  const { post, related, photos } = data;
   return (
     <>
       <PageHero title={post.title} eyebrow="Berita Sekolah" crumbs={[{ label: 'Berita', href: '/berita' }]}>
@@ -49,6 +50,7 @@ export default async function PostPage({ params }: Props) {
         <article className="article">
           {post.image && <div className="article-figure" data-reveal="zoom"><SchoolImage src={`/uploads/${post.image}`} alt={post.image_alt || post.title} sizes="(max-width:1024px) 100vw, 860px" priority /></div>}
           <div className="prose" dangerouslySetInnerHTML={{ __html: fixContentLinks(post.content_html) }} />
+          <PostGallery title={post.title} photos={photos.map((p) => ({ src: `/uploads/${p.path}`, alt: p.alt }))} />
           <ShareButtons path={`/berita/${post.slug}`} title={post.title} />
         </article>
         <Sidebar currentPost={post.slug} />

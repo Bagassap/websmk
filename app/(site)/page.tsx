@@ -24,7 +24,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [site, { posts, programs, facilities, stats, teachers, gallery }] = await Promise.all([getSite(), getHome()]);
   const years = new Date().getFullYear() - FOUNDED;
   const wa = waLink(site.whatsapp);
-  const register = <a className="btn btn-lime" href={site.spmb_url} target="_blank" rel="noopener noreferrer">Daftar Sekarang <ArrowRight size={17} aria-hidden="true" /></a>;
+  const register = <Link className="btn btn-lime" href="/spmb">Daftar Sekarang <ArrowRight size={17} aria-hidden="true" /></Link>;
   const slides = [
     { eyebrow: `Selamat datang di ${site.site_name}`, title: 'Raih Masa Depan Cerah Bersama Sekolah Keren', accent: 'Masa Depan Cerah', text: site.hero_text, media: <PhotoSlot name="hero-1" sizes="100vw" priority />, actions: <>{register}<Link className="btn btn-glass" href="/tentang-kami">Profil Sekolah</Link></> },
     { eyebrow: 'Empat program keahlian', title: 'Belajar Langsung Siap Masuk Dunia Kerja', accent: 'Dunia Kerja', text: 'Ruang praktik berstandar industri dan kemitraan nasional menyiapkan lulusan yang terampil dan percaya diri.', media: <PhotoSlot name="hero-2" sizes="100vw" />, actions: <>{register}<Link className="btn btn-glass" href="/akuntansi">Lihat Program</Link></> },
@@ -173,7 +173,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="register-body">
           <p className="kicker kicker-light"><span />Pendaftaran SPMB</p>
           <h2>Siap Bergabung Bersama <em>Sekolah Keren?</em></h2>
-          <p>Hubungi admin untuk informasi pendaftaran, program keahlian, dan layanan sekolah lainnya.</p>
+          <p>Pendaftaran, tes kemampuan dasar (TKD), dan pengisian biodata dilakukan online lewat halaman SPMB.</p>
           <ul>
             <li><Clock size={18} aria-hidden="true" />{site.hours}</li>
             <li><Phone size={18} aria-hidden="true" />{site.whatsapp}</li>

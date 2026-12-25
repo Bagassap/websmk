@@ -91,10 +91,15 @@ export async function saveContent(kindParam: string, idParam: number | null, _: 
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, [...values, type]))!.id;
   }
   if (type === 'post') {
+    // Foto tambahan: urutan mengikuti urutan di formulir, maksimal 40 foto, tanpa duplikat.
+    const photos = [...new Set(fd.getAll('photos').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 40);
     await batch([
       [`DELETE FROM content_terms WHERE content_id=$1 AND term_id IN (SELECT id FROM terms WHERE taxonomy='category')`, [savedId]],
       ...fd.getAll('categories').map((c): [string, unknown[]] =>
         [`INSERT OR IGNORE INTO content_terms (content_id, term_id) SELECT $1, id FROM terms WHERE id=$2 AND taxonomy='category'`, [savedId, Number(c)]]),
+      [`DELETE FROM content_photos WHERE content_id=$1`, [savedId]],
+      ...photos.map((m, i): [string, unknown[]] =>
+        [`INSERT OR IGNORE INTO content_photos (content_id, media_id, position) SELECT $1, id, $3 FROM media WHERE id=$2`, [savedId, m, i]]),
     ]);
   }
   redirect(`/admin/${kind}/${savedId}?pesan=tersimpan`);

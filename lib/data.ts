@@ -81,8 +81,11 @@ export const getNews = cached(async (page: number, search: string, kategori: str
 export const getPost = cached(async (slug: string) => {
   const post = await one<Post>(`SELECT c.*, m.path AS image, m.alt AS image_alt ${JOIN} WHERE c.type='post' AND c.status='publish' AND c.slug=$1`, [slug]);
   if (!post) return null;
-  const related = await all<PostCard>(`SELECT ${CARD} ${JOIN} WHERE c.type='post' AND c.status='publish' AND c.id <> $1 ORDER BY c.published_at DESC LIMIT 3 OFFSET 4`, [post.id]);
-  return { post, related };
+  const [related, photos] = await Promise.all([
+    all<PostCard>(`SELECT ${CARD} ${JOIN} WHERE c.type='post' AND c.status='publish' AND c.id <> $1 ORDER BY c.published_at DESC LIMIT 3 OFFSET 4`, [post.id]),
+    all<{ path: string; alt: string }>(`SELECT m.path, COALESCE(NULLIF(m.alt, ''), m.title) AS alt FROM content_photos cp JOIN media m ON m.id = cp.media_id WHERE cp.content_id=$1 ORDER BY cp.position`, [post.id]),
+  ]);
+  return { post, related, photos };
 }, 'post-v2');
 
 // Satu cadangan agar sidebar tetap berisi 4 berita saat berita terbaru sedang dibuka.

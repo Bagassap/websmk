@@ -75,11 +75,12 @@ export default function Header({ site, menu }: { site: Site; menu: MenuNode[] })
                 ) : <MenuLink item={m} current={pathname} />}
               </li>
             ))}
+            <li className="nav-spmb"><Link className="btn btn-lime" href="/spmb">Daftar SPMB <ArrowRight size={16} aria-hidden="true" /></Link></li>
           </ul>
         </nav>
         <div className="header-tools">
           <button className="icon-btn" type="button" aria-label="Cari berita" aria-expanded={searching} onClick={() => setSearching(!searching)}><Search size={19} /></button>
-          <a className="btn btn-lime header-cta" href={site.spmb_url} target="_blank" rel="noopener noreferrer">Daftar SPMB <ArrowRight size={16} aria-hidden="true" /></a>
+          <Link className="btn btn-lime header-cta" href="/spmb">Daftar SPMB <ArrowRight size={16} aria-hidden="true" /></Link>
           <button className="icon-btn nav-toggle" type="button" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
             {open ? <X size={21} /> : <Menu size={21} />}
           </button>

@@ -21,7 +21,7 @@ export function kindOf(value: string): Kind {
 export const SETTING_FIELDS: [string, string][] = [
   ['site_name', 'Nama sekolah'], ['tagline', 'Slogan'], ['hero_title', 'Judul beranda'], ['hero_text', 'Teks beranda'],
   ['about_text', 'Teks tentang sekolah'], ['address', 'Alamat'], ['whatsapp', 'WhatsApp'], ['email', 'Email utama'],
-  ['email_2', 'Email kedua'], ['hours', 'Jam operasional'], ['spmb_url', 'Link pendaftaran SPMB'],
+  ['email_2', 'Email kedua'], ['hours', 'Jam operasional'],
 ];
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });

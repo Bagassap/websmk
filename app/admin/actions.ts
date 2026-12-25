@@ -183,10 +183,23 @@ export async function saveStaff(fd: FormData) {
   if (!name) redirect('/admin/guru?pesan=guru-nama');
   const id = Number(fd.get('id'));
   let pesan = 'guru-simpan';
-  const old = id && safePhoto ? (await one<{ photo: string }>('SELECT photo FROM staff WHERE id=$1', [id]))?.photo : null;
+  const cur = id ? await one<{ photo: string; position: number }>('SELECT photo, position FROM staff WHERE id=$1', [id]) : null;
+  const old = safePhoto ? cur?.photo : null;
   try {
-    if (id) await q(`UPDATE staff SET name=$1, role=$2, photo=COALESCE(NULLIF($3,''), photo), position=$4 WHERE id=$5`, [name, text(fd, 'role'), safePhoto, Number(fd.get('position')) || 0, id]);
-    else await q('INSERT INTO staff (name, role, photo, position) VALUES ($1,$2,$3,(SELECT COALESCE(max(position),0)+1 FROM staff))', [name, text(fd, 'role'), safePhoto]);
+    if (id) {
+      const to = Math.max(0, Math.trunc(Number(fd.get('position')) || 0));
+      const from = cur?.position ?? to;
+      const update: [string, unknown[]] = [`UPDATE staff SET name=$1, role=$2, photo=COALESCE(NULLIF($3,''), photo), position=$4 WHERE id=$5`, [name, text(fd, 'role'), safePhoto, to, id]];
+      // Nomor urut tujuan sudah dipakai guru lain: geser guru di antaranya satu nomor
+      // (pindah naik -> yang lain turun satu, pindah turun -> yang lain naik satu), dalam satu transaksi.
+      const taken = to !== from && (await one('SELECT 1 FROM staff WHERE position=$1 AND id<>$2', [to, id]));
+      await batch(taken
+        ? [to < from || from <= 0
+            ? ['UPDATE staff SET position=position+1 WHERE position>=$1 AND ($2<=0 OR position<$2) AND id<>$3', [to, from, id]]
+            : ['UPDATE staff SET position=position-1 WHERE position>$1 AND position<=$2 AND id<>$3', [from, to, id]],
+          update]
+        : [update]);
+    } else await q('INSERT INTO staff (name, role, photo, position) VALUES ($1,$2,$3,(SELECT COALESCE(max(position),0)+1 FROM staff))', [name, text(fd, 'role'), safePhoto]);
     } catch (e) {
     if (!isUniqueError(e)) throw e;
     pesan = 'guru-duplikat';

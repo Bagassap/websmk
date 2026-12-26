@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { ArrowRight, BookOpen, CircleCheck, Clock, GraduationCap, Lightbulb, MessageCircle, MoonStar, Phone, Flag, Sparkles, Target, Trophy, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BookOpen, CircleCheck, Clock, Globe, Quote, ShieldCheck, GraduationCap, Lightbulb, MessageCircle, MoonStar, Phone, Flag, Sparkles, Trophy, Users } from 'lucide-react';
 import HeroSlider from '@/components/HeroSlider';
 import HeroStudents from '@/components/HeroStudents';
 import Icon from '@/components/Icon';
@@ -15,6 +15,9 @@ import VideoButton from '@/components/VideoButton';
 import { getHome, getSite, resolveLegacy, type SearchParams } from '@/lib/data';
 import { waLink } from '@/lib/format';
 import { FEATURES, FOUNDED, MISSIONS, PARTNERS, TESTIMONIALS, VIDEO_ID, VISION } from '@/lib/school';
+
+// Ikon untuk tiap misi, urut sesuai MISSIONS di lib/school.ts.
+const MISSION_ICONS = [MoonStar, Lightbulb, Trophy, ShieldCheck];
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const legacy = await resolveLegacy(await searchParams);
@@ -146,13 +149,34 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div></section>
 
       <section className="vision"><div className="wrap vision-grid">
-        <div>
+        <div className="vision-text">
           <p className="kicker kicker-light" data-reveal="up"><span />Visi dan Misi</p>
           <h2 data-reveal="up" style={{ '--d': '70ms' }}>Arah Kami dalam <em>Mendidik</em> Generasi</h2>
-          <div className="vision-card" data-reveal="up" style={{ '--d': '140ms' }}><Target size={26} aria-hidden="true" /><p><strong>Visi Sekolah</strong>{VISION}</p></div>
-          <ul data-stagger="left">{MISSIONS.map((m) => <li key={m}><CircleCheck size={20} aria-hidden="true" />{m}</li>)}</ul>
+          <div className="vision-card" data-reveal="up" style={{ '--d': '140ms' }}>
+            <span className="vision-icon" aria-hidden="true"><Quote size={22} /></span>
+            <p><strong>Visi Sekolah</strong>{VISION}</p>
+          </div>
+          <p className="mission-title" data-reveal="up" style={{ '--d': '180ms' }}>Misi Sekolah</p>
+          <ol className="mission-grid" data-stagger="up">
+            {MISSIONS.map((m, i) => {
+              const Icon = MISSION_ICONS[i] ?? CircleCheck;
+              return (
+                <li key={m}>
+                  <span className="mission-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <Icon size={22} aria-hidden="true" />
+                  <span>{m}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <div className="vision-photo" data-reveal="right"><PhotoSlot name="visi" alt="Siswa SMK" sizes="(max-width:980px) 100vw, 540px" /></div>
+        <div className="vision-photo" data-reveal="right">
+          <span className="vision-ring" aria-hidden="true" />
+          <PhotoSlot name="visi" alt="Siswi SMK Ma'arif NU 01 Limpung" sizes="(max-width:980px) 80vw, 430px" />
+          <span className="vision-badge vb1"><Sparkles size={16} aria-hidden="true" />Bertakwa</span>
+          <span className="vision-badge vb2"><BadgeCheck size={16} aria-hidden="true" />Profesional</span>
+          <span className="vision-badge vb3"><Globe size={16} aria-hidden="true" />Berdaya Saing Global</span>
+        </div>
       </div></section>
 
       {gallery.length > 0 && (

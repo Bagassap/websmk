@@ -40,6 +40,28 @@ export function parseProfile(html: unknown) {
   };
 }
 
+type StaffLike = { name: string; role: string; photo: string | null };
+// Nama tanpa gelar (bagian sebelum koma), huruf kecil, tanpa tanda baca: "Amin Zaenudin, SE" -> "aminzaenudin".
+const baseName = (name: string) => name.split(',')[0].toLowerCase().replace(/[^a-z]/g, '');
+const sameRole = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Struktur organisasi mengikuti data Guru & Staff: foto, nama, dan jabatan diambil dari sana.
+ *  Dicocokkan lewat nama; bila nama tidak ditemukan (orangnya diganti), lewat jabatan yang sama. */
+export function withStaff(profile: ProfileData, staff: StaffLike[]): ProfileData {
+  const find = (p: { name: string; role: string }) =>
+    staff.find((s) => baseName(s.name) === baseName(p.name))
+    ?? (staff.filter((s) => sameRole(s.role, p.role)).length === 1 ? staff.find((s) => sameRole(s.role, p.role)) : undefined);
+  const people = profile.people.map((p) => {
+    const s = find(p);
+    return s ? { photo: s.photo || p.photo, name: s.name, role: s.role } : p;
+  });
+  // Kepala sekolah di bagian atas: jabatannya ditulis panjang, jadi dicocokkan dengan orang yang sama di struktur.
+  const head = staff.find((s) => baseName(s.name) === baseName(profile.leader.name))
+    ?? staff.find((s) => sameRole(s.role, 'Kepala Sekolah'));
+  const leader = head ? { ...profile.leader, photo: head.photo || profile.leader.photo, name: head.name } : profile.leader;
+  return { ...profile, leader, people };
+}
+
 export function parseHistory(html: unknown) {
   const source = String(html || '');
   const h3 = source.match(/<h3\b[^>]*>[\s\S]*?<\/h3>/i);

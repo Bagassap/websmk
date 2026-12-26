@@ -6,8 +6,8 @@ import FacilityIndex from '@/components/FacilityIndex';
 import PageHero from '@/components/PageHero';
 import ProgramDetail from '@/components/ProgramDetail';
 import Sidebar from '@/components/Sidebar';
-import { parseActivities, parseContact, parseHistory, parseProfile } from '@/lib/about';
-import { getPage, getPostSlug, getSite } from '@/lib/data';
+import { parseActivities, parseContact, parseHistory, parseProfile, withStaff } from '@/lib/about';
+import { getPage, getPostSlug, getSite, getStaff } from '@/lib/data';
 import { FACILITY_SLUGS, parseFacility, parseFacilityIndex, type FacilityData } from '@/lib/facility';
 import { firstImage, fixContentLinks, ogImage } from '@/lib/format';
 import { parseProgram, plain } from '@/lib/program';
@@ -64,7 +64,8 @@ export default async function ContentPage({ params }: Props) {
   else if (FACILITY_SLUGS.has(page.slug)) facility = parseFacility(page.content_html);
   if (facility && FACILITY_PHOTOS[page.slug]) facility = { ...facility, image: FACILITY_PHOTOS[page.slug] };
 
-  const profile = page.slug === 'tentang-kami' ? parseProfile(page.content_html) : null;
+  const parsedProfile = page.slug === 'tentang-kami' ? parseProfile(page.content_html) : null;
+  const profile = parsedProfile && withStaff(parsedProfile, await getStaff());
   const history = page.slug === 'sejarah-singkat' ? parseHistory(page.content_html) : null;
   const contact = page.slug === 'contact-us' ? parseContact(page.content_html) : null;
   const activities = page.slug === 'ekstrakurikuler' ? parseActivities(page.content_html) : null;

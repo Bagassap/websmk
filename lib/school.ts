@@ -61,8 +61,8 @@ export const PARTNERS = [
   ['LPK Mitsu Gakuen', 'lpk-mitsu-gakuen'],
 ].map(([name, file]) => ({ name, src: `/mitra/${file}.webp` }));
 
-// Alur SPMB: pengunjung membuka smklimpung.id/spmb dulu, lalu masuk ke web SPMB (SIMO) sesuai tahapnya.
-export const SPMB_HOST = 'https://simo.smklimpung.id';
+// Alur SPMB: pengunjung membuka smklimpung.id/spmb dulu, lalu masuk ke web SPMB sesuai tahapnya.
+export const SPMB_HOST = 'https://spmb.smklimpung.id';
 /** Admin SPMB yang bisa dihubungi lewat WhatsApp. */
 export const SPMB_ADMINS = [
   { name: 'Munir', phone: '0823-2891-8255' },

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { KINDS, SETTING_FIELDS, UNUSED_MEDIA_SQL, isStatus, kindOf } from '@/lib/admin';
 import { clearFailures, clientIp, createSession, destroySession, dropOtherSessions, isLimited, recordFailure, requireUser } from '@/lib/auth';
@@ -17,6 +18,13 @@ const MAX_UPLOAD = 8 * 1024 * 1024;
 const MAX_OG = 1024 * 1024;
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? '').trim();
 
+/** Pindah halaman setelah menyimpan, sekaligus membuang data lama dari semua halaman (admin dan website)
+ *  yang pernah dibuka, agar perubahan langsung terlihat tanpa refresh. */
+function done(url: string): never {
+  revalidatePath('/', 'layout');
+  redirect(url);
+}
+
 /* ---------- Login dan password ---------- */
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
@@ -33,12 +41,12 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   }
   await clearFailures(ip);
   await createSession(u.id);
-  redirect(u.must_change_password ? '/admin/password' : '/admin');
+  done(u.must_change_password ? '/admin/password' : '/admin');
 }
 
 export async function logout() {
   await destroySession();
-  redirect('/admin/login');
+  done('/admin/login');
 }
 
 export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
@@ -52,7 +60,7 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   if (next === current) return { error: 'Password baru harus berbeda.' };
   await q('UPDATE users SET password_hash = $1, must_change_password = 0 WHERE id = $2', [await hashPassword(next), user.id]);
   await dropOtherSessions(user.id);
-  redirect('/admin?pesan=password');
+  done('/admin?pesan=password');
 }
 
 /* ---------- Berita dan halaman ---------- */
@@ -114,7 +122,7 @@ export async function saveContent(kindParam: string, idParam: number | null, _: 
   // Begitu juga unggahan di formulir ini yang tidak jadi dipakai (diganti atau dilepas sebelum disimpan).
   const discarded = fd.getAll('discard').map(String).filter((u) => u.startsWith('/uploads/')).slice(0, 100);
   for (const url of new Set([...before.map((m) => `/uploads/${m.path}`), ...discarded])) await removeUnusedImage(url);
-  redirect(`/admin/${kind}/${savedId}?pesan=tersimpan`);
+  done(`/admin/${kind}/${savedId}?pesan=tersimpan`);
 }
 
 /**
@@ -127,7 +135,7 @@ export async function quickSaveContent(kindParam: string, id: number, fd: FormDa
   const { type } = KINDS[kind];
   const back = text(fd, 'back');
   const list = back.startsWith(`/admin/${kind}`) && !back.startsWith('//') ? back : `/admin/${kind}`;
-  const go = (pesan: string) => redirect(`${list}${list.includes('?') ? '&' : '?'}pesan=${pesan}`);
+  const go = (pesan: string) => done(`${list}${list.includes('?') ? '&' : '?'}pesan=${pesan}`);
   const title = text(fd, 'title').slice(0, 300);
   if (!title) go('judul-kosong');
   const cur = await one<{ featured_media_id: number | null; path: string | null }>(
@@ -155,7 +163,7 @@ export async function trashContent(kindParam: string, id: number) {
   await requireUser();
   const kind = kindOf(kindParam);
   await q(`UPDATE contents SET status='trash', updated_at=${NOW} WHERE id=$1 AND type=$2`, [id, KINDS[kind].type]);
-  redirect(`/admin/${kind}?pesan=sampah`);
+  done(`/admin/${kind}?pesan=sampah`);
 }
 
 /* ---------- Media ---------- */
@@ -210,7 +218,7 @@ export async function uploadImage(fd: FormData): Promise<Stored> {
 export async function uploadMedia(fd: FormData) {
   await requireUser();
   const r = await storeImage(fd, text(fd, 'title'), fd.get('in_gallery') === 'on');
-  redirect(`/admin/media?pesan=${'error' in r ? r.error : 'unggah'}`);
+  done(`/admin/media?pesan=${'error' in r ? r.error : 'unggah'}`);
 }
 
 /**
@@ -245,7 +253,7 @@ export async function updateMedia(id: number, page: number, fd: FormData) {
   if (oldPath) {
     try { await (await bucket()).delete([uploadKey(oldPath), ogKey(oldPath)]); } catch (e) { console.error('Gagal menghapus file lama', oldPath, e); }
   }
-  redirect(`/admin/media?halaman=${page}&pesan=media-simpan`);
+  done(`/admin/media?halaman=${page}&pesan=media-simpan`);
 }
 
 /** Di mana saja sebuah media dipakai (berita/halaman, foto kegiatan, isi tulisan, foto guru). */
@@ -263,19 +271,19 @@ async function mediaUsage(id: number, path: string) {
 export async function deleteMedia(id: number, page: number) {
   await requireUser();
   const m = await one<{ path: string }>('SELECT path FROM media WHERE id=$1', [id]);
-  if (!m) redirect(`/admin/media?halaman=${page}&pesan=media-hapus`);
+  if (!m) done(`/admin/media?halaman=${page}&pesan=media-hapus`);
   const u = await mediaUsage(id, m.path);
-  if (u.featured + u.photos + u.html + u.staff > 0) redirect(`/admin/media?halaman=${page}&pesan=media-dipakai`);
+  if (u.featured + u.photos + u.html + u.staff > 0) done(`/admin/media?halaman=${page}&pesan=media-dipakai`);
   await q('DELETE FROM media WHERE id=$1', [id]);
   try { await (await bucket()).delete([uploadKey(m.path), ogKey(m.path)]); } catch (e) { console.error('Gagal menghapus file', m.path, e); }
-  redirect(`/admin/media?halaman=${page}&pesan=media-hapus`);
+  done(`/admin/media?halaman=${page}&pesan=media-hapus`);
 }
 
 /** Hapus semua media yang tidak dipakai di mana pun (lihat UNUSED_MEDIA_SQL), dari pustaka dan R2. */
 export async function cleanupUnusedMedia() {
   await requireUser();
   const rows = await all<{ id: number; path: string }>(`SELECT m.id, m.path FROM media m WHERE ${UNUSED_MEDIA_SQL} LIMIT 400`);
-  if (!rows.length) redirect('/admin/media?pesan=media-bersih-kosong');
+  if (!rows.length) done('/admin/media?pesan=media-bersih-kosong');
   try {
     await (await bucket()).delete(rows.flatMap((r) => [uploadKey(r.path), ogKey(r.path)]));
   } catch (e) { console.error('Gagal menghapus sebagian file', e); }
@@ -283,13 +291,13 @@ export async function cleanupUnusedMedia() {
     const ids = rows.slice(i, i + 50).map((r) => r.id);
     await q(`DELETE FROM media WHERE id IN (${ids.map((_, k) => `$${k + 1}`).join(',')})`, ids);
   }
-  redirect(`/admin/media?pesan=media-bersih&n=${rows.length}`);
+  done(`/admin/media?pesan=media-bersih&n=${rows.length}`);
 }
 
 export async function toggleGallery(id: number, page: number) {
   await requireUser();
   await q('UPDATE media SET in_gallery = 1 - in_gallery WHERE id=$1', [id]);
-  redirect(`/admin/media?halaman=${page}`);
+  done(`/admin/media?halaman=${page}&pesan=galeri-ubah`);
 }
 
 /* ---------- Kategori berita ---------- */
@@ -299,25 +307,25 @@ export async function saveCategory(fd: FormData) {
   await requireUser();
   const id = Number(fd.get('id')) || 0;
   const name = text(fd, 'name').slice(0, 100);
-  if (!name) redirect('/admin/kategori?pesan=kategori-nama');
+  if (!name) done('/admin/kategori?pesan=kategori-nama');
   const slug = slugify(text(fd, 'slug') || name).slice(0, 100);
   const taken = await one('SELECT id FROM terms WHERE taxonomy=$1 AND slug=$2 AND id<>$3', ['category', slug, id]);
-  if (taken) redirect('/admin/kategori?pesan=kategori-duplikat');
+  if (taken) done('/admin/kategori?pesan=kategori-duplikat');
   if (id) await q(`UPDATE terms SET name=$1, slug=$2 WHERE id=$3 AND taxonomy='category'`, [name, slug, id]);
   else await q(`INSERT INTO terms (taxonomy, slug, name) VALUES ('category', $1, $2)`, [slug, name]);
-  redirect(`/admin/kategori?pesan=${id ? 'kategori-simpan' : 'kategori-tambah'}`);
+  done(`/admin/kategori?pesan=${id ? 'kategori-simpan' : 'kategori-tambah'}`);
 }
 
 /** Hapus kategori. Beritanya tidak ikut terhapus, hanya label kategorinya yang dilepas. */
 export async function deleteCategory(id: number) {
   await requireUser();
   const n = await one<{ n: number }>(`SELECT count(*) AS n FROM terms WHERE taxonomy='category'`);
-  if ((n?.n ?? 0) <= 1) redirect('/admin/kategori?pesan=kategori-terakhir');
+  if ((n?.n ?? 0) <= 1) done('/admin/kategori?pesan=kategori-terakhir');
   await batch([
     ['DELETE FROM content_terms WHERE term_id=$1', [id]],
     [`DELETE FROM terms WHERE id=$1 AND taxonomy='category'`, [id]],
   ]);
-  redirect('/admin/kategori?pesan=kategori-hapus');
+  done('/admin/kategori?pesan=kategori-hapus');
 }
 
 /* ---------- Guru dan staff ---------- */
@@ -327,7 +335,7 @@ export async function saveStaff(fd: FormData) {
   const name = text(fd, 'name');
   const photo = text(fd, 'photo');
   const safePhoto = /^\/uploads\/[^\s"'<>]+$/.test(photo) ? photo : '';
-  if (!name) redirect('/admin/guru?pesan=guru-nama');
+  if (!name) done('/admin/guru?pesan=guru-nama');
   const id = Number(fd.get('id'));
   let pesan = 'guru-simpan';
   const cur = id ? await one<{ photo: string; position: number }>('SELECT photo, position FROM staff WHERE id=$1', [id]) : null;
@@ -355,7 +363,7 @@ export async function saveStaff(fd: FormData) {
     pesan = 'guru-duplikat';
   }
   if (old && old !== safePhoto && pesan === 'guru-simpan') await removeUnusedImage(old);
-  redirect(`/admin/guru?pesan=${pesan}`);
+  done(`/admin/guru?pesan=${pesan}`);
 }
 
 export async function deleteStaff(id: number) {
@@ -363,7 +371,7 @@ export async function deleteStaff(id: number) {
   const old = await one<{ photo: string }>('SELECT photo FROM staff WHERE id=$1', [id]);
   await q('DELETE FROM staff WHERE id=$1', [id]);
   if (old?.photo) await removeUnusedImage(old.photo);
-  redirect('/admin/guru?pesan=guru-hapus');
+  done('/admin/guru?pesan=guru-hapus');
 }
 
 /**
@@ -398,5 +406,5 @@ export async function saveSettings(fd: FormData) {
   for (const [key] of SETTING_FIELDS) {
     await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, text(fd, key)]);
   }
-  redirect('/admin/pengaturan?pesan=pengaturan');
+  done('/admin/pengaturan?pesan=pengaturan');
 }

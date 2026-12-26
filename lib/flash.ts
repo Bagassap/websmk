@@ -6,6 +6,7 @@ export const FLASH: Record<string, { text: string; error?: boolean }> = {
   password: { text: 'Password berhasil diganti.' },
   unggah: { text: 'Gambar diunggah dan dikompres ke WebP.' },
   'media-simpan': { text: 'Media tersimpan.' },
+  'galeri-ubah': { text: 'Tampilan di galeri diperbarui.' },
   'media-hapus': { text: 'Media dihapus.' },
   'media-bersih': { text: 'Semua media yang tidak terpakai sudah dihapus.' },
   'media-bersih-kosong': { text: 'Tidak ada media yang perlu dibersihkan.' },

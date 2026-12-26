@@ -6,6 +6,7 @@ import './globals.css';
 import Header from '@/components/Header';
 import { SocialIcon } from '@/components/Icon';
 import ImageGuard from '@/components/ImageGuard';
+import LiveRefresh from '@/components/LiveRefresh';
 import MotionRoot from '@/components/MotionRoot';
 import { getMenu, getSite } from '@/lib/data';
 import { ogImage, waLink } from '@/lib/format';
@@ -38,6 +39,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
         <a className="skip" href="#isi">Langsung ke isi</a>
         <MotionRoot />
+        <LiveRefresh />
         <div className="topbar"><div className="wrap topbar-in">
           <div className="topbar-follow"><span>Ikuti Kami</span><div className="socials">{socials}</div></div>
           <div className="topbar-info">

@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { KINDS, SETTING_FIELDS, isStatus, kindOf } from '@/lib/admin';
+import { KINDS, SETTING_FIELDS, UNUSED_MEDIA_SQL, isStatus, kindOf } from '@/lib/admin';
 import { clearFailures, clientIp, createSession, destroySession, dropOtherSessions, isLimited, recordFailure, requireUser } from '@/lib/auth';
 import { hasGate } from '@/lib/gate';
 import { NOW, all, batch, isUniqueError, one, q } from '@/lib/db';
@@ -271,6 +271,21 @@ export async function deleteMedia(id: number, page: number) {
   redirect(`/admin/media?halaman=${page}&pesan=media-hapus`);
 }
 
+/** Hapus semua media yang tidak dipakai di mana pun (lihat UNUSED_MEDIA_SQL), dari pustaka dan R2. */
+export async function cleanupUnusedMedia() {
+  await requireUser();
+  const rows = await all<{ id: number; path: string }>(`SELECT m.id, m.path FROM media m WHERE ${UNUSED_MEDIA_SQL} LIMIT 400`);
+  if (!rows.length) redirect('/admin/media?pesan=media-bersih-kosong');
+  try {
+    await (await bucket()).delete(rows.flatMap((r) => [uploadKey(r.path), ogKey(r.path)]));
+  } catch (e) { console.error('Gagal menghapus sebagian file', e); }
+  for (let i = 0; i < rows.length; i += 50) {
+    const ids = rows.slice(i, i + 50).map((r) => r.id);
+    await q(`DELETE FROM media WHERE id IN (${ids.map((_, k) => `$${k + 1}`).join(',')})`, ids);
+  }
+  redirect(`/admin/media?pesan=media-bersih&n=${rows.length}`);
+}
+
 export async function toggleGallery(id: number, page: number) {
   await requireUser();
   await q('UPDATE media SET in_gallery = 1 - in_gallery WHERE id=$1', [id]);
@@ -322,15 +337,18 @@ export async function saveStaff(fd: FormData) {
       const to = Math.max(0, Math.trunc(Number(fd.get('position')) || 0));
       const from = cur?.position ?? to;
       const update: [string, unknown[]] = [`UPDATE staff SET name=$1, role=$2, photo=COALESCE(NULLIF($3,''), photo), position=$4 WHERE id=$5`, [name, text(fd, 'role'), safePhoto, to, id]];
-      // Nomor urut tujuan sudah dipakai guru lain: geser guru di antaranya satu nomor
-      // (pindah naik -> yang lain turun satu, pindah turun -> yang lain naik satu), dalam satu transaksi.
-      const taken = to !== from && (await one('SELECT 1 FROM staff WHERE position=$1 AND id<>$2', [to, id]));
-      await batch(taken
-        ? [to < from || from <= 0
-            ? ['UPDATE staff SET position=position+1 WHERE position>=$1 AND ($2<=0 OR position<$2) AND id<>$3', [to, from, id]]
-            : ['UPDATE staff SET position=position-1 WHERE position>$1 AND position<=$2 AND id<>$3', [from, to, id]],
-          update]
-        : [update]);
+      // Nomor urut tujuan sudah dipakai guru lain: geser guru lain satu nomor, dalam satu transaksi.
+      // - pindah ke nomor lebih besar: guru di antaranya naik satu (nomornya berkurang)
+      // - pindah ke nomor lebih kecil: guru di antaranya turun satu (nomornya bertambah)
+      // - nomor tidak berubah tetapi ternyata dobel (data lama), atau belum punya nomor: guru lain mulai nomor itu turun satu
+      const taken = await one('SELECT 1 FROM staff WHERE position=$1 AND id<>$2', [to, id]);
+      let shift: [string, unknown[]] | null = null;
+      if (taken) {
+        if (from > 0 && to > from) shift = ['UPDATE staff SET position=position-1 WHERE position>$1 AND position<=$2 AND id<>$3', [from, to, id]];
+        else if (from > 0 && to < from) shift = ['UPDATE staff SET position=position+1 WHERE position>=$1 AND position<$2 AND id<>$3', [to, from, id]];
+        else shift = ['UPDATE staff SET position=position+1 WHERE position>=$1 AND id<>$2', [to, id]];
+      }
+      await batch(shift ? [shift, update] : [update]);
     } else await q('INSERT INTO staff (name, role, photo, position) VALUES ($1,$2,$3,(SELECT COALESCE(max(position),0)+1 FROM staff))', [name, text(fd, 'role'), safePhoto]);
     } catch (e) {
     if (!isUniqueError(e)) throw e;
@@ -356,14 +374,13 @@ async function removeUnusedImage(url: string) {
   const m = /^\/uploads\/([^\s"'<>?#]+)$/.exec(url);
   if (!m) return;
   const path = decodeURI(m[1]);
-  const media = await one<{ id: number; in_gallery: number }>('SELECT id, in_gallery FROM media WHERE path=$1', [path]);
-  if (media?.in_gallery) return;
-  const used = await one<{ n: number }>(`SELECT
-      (SELECT count(*) FROM staff WHERE photo=$1)
-    + (SELECT count(*) FROM contents WHERE featured_media_id=$2)
-    + (SELECT count(*) FROM content_photos WHERE media_id=$2)
-    + (SELECT count(*) FROM contents WHERE instr(content_html, $3) > 0) AS n`, [url, media?.id ?? -1, path]);
-  if (used?.n) return;
+  const media = await one<{ id: number }>('SELECT id FROM media WHERE path=$1', [path]);
+  if (media) {
+    // Aturan yang sama dengan tombol "Hapus semua yang tidak terpakai" di menu Media.
+    if (!(await one(`SELECT 1 FROM media m WHERE m.id=$1 AND ${UNUSED_MEDIA_SQL}`, [media.id]))) return;
+  } else if (await one(`SELECT 1 FROM staff WHERE photo=$1 UNION ALL SELECT 1 FROM contents WHERE instr(content_html, $2) > 0`, [url, path])) {
+    return;
+  }
   try {
     const r2 = await bucket();
     await r2.delete([uploadKey(path), ogKey(path)]);

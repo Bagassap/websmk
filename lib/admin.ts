@@ -38,3 +38,24 @@ export type ContentRow = {
 };
 export type MediaRow = { id: number; title: string; alt: string; path: string; mime: string; in_gallery: number; created_at: string };
 export type StaffRow = { id: number; name: string; role: string; photo: string; position: number };
+
+/** File unggahan yang dipakai langsung di kode website (foto cadangan beranda), jangan dihapus otomatis. */
+export const PROTECTED_UPLOADS = [
+  '2025/11/246.webp',
+  '2025/10/223-1.webp',
+  '2026/08/WhatsApp-Image-2026-08-17-at-08.18.02-3.jpeg',
+];
+
+/**
+ * Syarat SQL (alias tabel media = m) untuk media yang tidak dipakai di mana pun:
+ * bukan foto guru, bukan gambar utama, bukan foto kegiatan, tidak ada di isi tulisan, pengaturan, atau menu,
+ * tidak tampil di Galeri, dan tidak dipakai di kode website.
+ */
+export const UNUSED_MEDIA_SQL = `m.in_gallery = 0
+  AND NOT EXISTS (SELECT 1 FROM staff s WHERE s.photo = '/uploads/' || m.path)
+  AND NOT EXISTS (SELECT 1 FROM contents c WHERE c.featured_media_id = m.id)
+  AND NOT EXISTS (SELECT 1 FROM content_photos p WHERE p.media_id = m.id)
+  AND NOT EXISTS (SELECT 1 FROM contents c WHERE instr(c.content_html, m.path) > 0)
+  AND NOT EXISTS (SELECT 1 FROM settings st WHERE instr(st.value, m.path) > 0)
+  AND NOT EXISTS (SELECT 1 FROM menu_items mi WHERE instr(COALESCE(mi.url, ''), m.path) > 0)
+  AND m.path NOT IN (${PROTECTED_UPLOADS.map((p) => `'${p.replace(/'/g, "''")}'`).join(', ')})`;

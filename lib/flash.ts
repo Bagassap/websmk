@@ -7,6 +7,8 @@ export const FLASH: Record<string, { text: string; error?: boolean }> = {
   unggah: { text: 'Gambar diunggah dan dikompres ke WebP.' },
   'media-simpan': { text: 'Media tersimpan.' },
   'media-hapus': { text: 'Media dihapus.' },
+  'media-bersih': { text: 'Semua media yang tidak terpakai sudah dihapus.' },
+  'media-bersih-kosong': { text: 'Tidak ada media yang perlu dibersihkan.' },
   'media-dipakai': { text: 'Foto masih dipakai di website, jadi tidak dihapus.', error: true },
   'gambar-kosong': { text: 'Pilih file gambar.', error: true },
   'gambar-besar': { text: 'Ukuran gambar setelah dikompres maksimal 8 MB. GIF yang terlalu besar tidak bisa diunggah.', error: true },

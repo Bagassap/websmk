@@ -451,3 +451,7 @@ fieldset{display:grid;gap:5px;min-width:0;margin:0;padding:11px 13px;border:1px 
 .me-check input{width:auto!important;min-height:0!important}
 .cat-form{grid-template-columns:1fr 1fr auto}
 @media(max-width:900px){.cat-form{grid-template-columns:minmax(0,1fr)}}
+.media-filter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 14px}
+.media-filter .seg a.on{background:#fff;color:var(--gd);box-shadow:0 1px 3px rgb(15 42 53 / .12)}
+.media-unused{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border:1px solid #fde2bf;border-radius:12px;background:#fff8ec;color:#8a5a14;font-size:.82rem;font-weight:600}
+.media-unused form{margin:0}
